@@ -1,43 +1,68 @@
 import 'package:flutter/material.dart';
-
-import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
-import '../../dummy/dummy_data.dart';
-import '../../widgets/user_bottom_navigation.dart';
+import '../../core/constants/app_constants.dart';
+import '../../core/routes/app_routes.dart';
+import '../../data/data.dart';
+import '../../widgets/app_button.dart';
+import '../../widgets/app_icon_button.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  final bool showAppBar;
+  const ProfileScreen({super.key, this.showAppBar = true});
 
   @override
   Widget build(BuildContext context) {
-    final user = DummyData.currentUser;
+    final user = AppData.currentUser;
+
+    Widget content = SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          _buildProfileHeader(user),
+          const SizedBox(height: 20),
+          _buildProfileInfo(user),
+          const SizedBox(height: 20),
+          _buildEditButton(context),
+          const SizedBox(height: 12),
+          _buildLogoutButton(context),
+          const SizedBox(height: 20),
+          _buildDisclaimer(),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+
+    if (!showAppBar) {
+      return Container(
+        color: Colors.white,
+        child: content,
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('Profil'),
+        title: const Text('Profil Pengguna'),
         backgroundColor: Colors.white,
         foregroundColor: AppTheme.primaryRed,
         elevation: 0,
         automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: AppIconButton(
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  size: 40,
+                  iconSize: 18,
+                  backgroundColor: Colors.grey.shade100,
+                  iconColor: AppTheme.textDark,
+                  onPressed: () => Navigator.pop(context),
+                  tooltip: 'Kembali',
+                ),
+              )
+            : null,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            _buildProfileHeader(user),
-            const SizedBox(height: 24),
-            _buildProfileInfo(user),
-            const SizedBox(height: 24),
-            _buildEditButton(context),
-            const SizedBox(height: 24),
-            _buildLogoutButton(context),
-            const SizedBox(height: 24),
-            _buildDisclaimer(),
-          ],
-        ),
-      ),
-      bottomNavigationBar: const UserBottomNavigation(currentIndex: 4),
+      body: content,
     );
   }
 
@@ -45,23 +70,35 @@ class ProfileScreen extends StatelessWidget {
     return Column(
       children: [
         Container(
-          width: 100,
-          height: 100,
+          width: 90,
+          height: 90,
           decoration: BoxDecoration(
             color: AppTheme.primaryRed.withOpacity(0.1),
             shape: BoxShape.circle,
+            border: Border.all(color: AppTheme.primaryRed.withOpacity(0.2), width: 2),
           ),
-          child: Icon(Icons.person, size: 60, color: AppTheme.primaryRed),
+          child: const Icon(
+            Icons.person_rounded,
+            size: 52,
+            color: AppTheme.primaryRed,
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         Text(
           user.name,
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF0F172A),
+          ),
         ),
         const SizedBox(height: 4),
         Text(
           user.email,
-          style: TextStyle(fontSize: 14, color: AppTheme.textLight),
+          style: TextStyle(
+            fontSize: 13,
+            color: AppTheme.textLight,
+          ),
         ),
       ],
     );
@@ -69,22 +106,22 @@ class ProfileScreen extends StatelessWidget {
 
   Widget _buildProfileInfo(dynamic user) {
     return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: Colors.grey.shade200),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildInfoRow('Nama', user.name),
-            const SizedBox(height: 12),
-            _buildInfoRow('Email', user.email),
-            const SizedBox(height: 12),
-            _buildInfoRow('Nomor HP', user.phone),
-            const SizedBox(height: 12),
+            _buildInfoRow('Nama Lengkap', user.name),
+            _buildInfoRow('Alamat Email', user.email),
+            _buildInfoRow('Nomor Ponsel', user.phone),
             _buildInfoRow('Tanggal Lahir', user.dateOfBirth),
-            const SizedBox(height: 12),
             _buildInfoRow('Jenis Kelamin', user.gender),
-            const SizedBox(height: 12),
-            _buildInfoRow('Alergi', user.allergies ?? 'Tidak ada'),
+            _buildInfoRow('Riwayat Alergi', user.allergies ?? 'Tidak ada riwayat alergi'),
           ],
         ),
       ),
@@ -92,42 +129,76 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildInfoRow(String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 120,
-          child: Text(
-            label,
-            style: TextStyle(fontSize: 14, color: AppTheme.textLight),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                color: AppTheme.textLight,
+              ),
+            ),
           ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF1E293B),
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildEditButton(BuildContext context) {
+    return AppButton(
+      text: 'Edit Informasi Profil',
+      icon: Icons.edit_rounded,
+      onPressed: () {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Fitur edit profil siap digunakan.'),
+            backgroundColor: AppTheme.statusGreen,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLogoutButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      child: OutlinedButton(
-        onPressed: () {},
+      child: OutlinedButton.icon(
+        icon: const Icon(Icons.logout_rounded, size: 20),
+        label: const Text(
+          'Keluar / Logout',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
         style: OutlinedButton.styleFrom(
-          side: BorderSide(color: AppTheme.primaryRed),
+          foregroundColor: Colors.red.shade600,
+          side: BorderSide(color: Colors.red.shade400, width: 1.5),
+          padding: const EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          padding: const EdgeInsets.symmetric(vertical: 14),
         ),
-        child: Text(
-          'Edit Profil',
-          style: TextStyle(color: AppTheme.primaryRed),
-        ),
+        onPressed: () {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            AppRoutes.login,
+            (route) => false,
+          );
+        },
       ),
     );
   }
@@ -142,34 +213,19 @@ class ProfileScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline, color: Colors.amber.shade700),
+          Icon(Icons.info_outline_rounded, color: Colors.amber.shade800, size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'MediTrack hanya membantu administrasi resep, pencatatan obat, dan pengingat waktu minum obat. Aplikasi ini bukan pengganti diagnosis, konsultasi, atau saran medis dari tenaga kesehatan.',
-              style: TextStyle(fontSize: 12, color: Colors.amber.shade900),
+              AppConstants.disclaimer,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: Colors.amber.shade900,
+                height: 1.35,
+              ),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildLogoutButton(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.logout, color: AppTheme.statusRed),
-        title: const Text(
-          'Keluar',
-          style: TextStyle(color: AppTheme.statusRed),
-        ),
-        onTap: () {
-          Navigator.pushNamedAndRemoveUntil(
-            context,
-            AppRoutes.login,
-            (route) => false,
-          );
-        },
       ),
     );
   }

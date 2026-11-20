@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
-import '../../widgets/app_button.dart';
-import '../../widgets/app_text_field.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -15,6 +13,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _isLoading = false;
+  bool _obscurePassword = true;
 
   void _navigateToDashboard(String role) {
     switch (role) {
@@ -24,156 +24,389 @@ class _LoginScreenState extends State<LoginScreen> {
       case 'admin':
         Navigator.pushReplacementNamed(context, AppRoutes.adminDashboard);
         break;
-      case 'doctor':
-        Navigator.pushReplacementNamed(context, AppRoutes.doctorDashboard);
-        break;
-      case 'pharmacy':
-        Navigator.pushReplacementNamed(context, AppRoutes.pharmacyDashboard);
-        break;
+    }
+  }
+
+  void _handleLogin() async {
+    setState(() => _isLoading = true);
+    
+    // Simulasi proses login/request ke server
+    await Future.delayed(const Duration(milliseconds: 600));
+    
+    if (mounted) {
+      setState(() => _isLoading = false);
+      final email = _emailController.text.trim().toLowerCase();
+      
+      // LOGIC ROLE: Ganti bagian ini dengan pengecekan role sesungguhnya dari response API/Backend Anda
+      if (email.contains('admin')) {
+        _navigateToDashboard('admin');
+      } else {
+        _navigateToDashboard('user');
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 48),
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryRed.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.medical_services,
-                  size: 60,
-                  color: AppTheme.primaryRed,
-                ),
+      backgroundColor: const Color(0xFFFFF0F3),
+      body: Stack(
+        children: [
+          // Top-left pink blob decoration
+          Positioned(
+            top: -70,
+            left: -70,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFB6C1).withOpacity(0.45),
+                shape: BoxShape.circle,
               ),
-              const SizedBox(height: 24),
-              Text(
-                AppConstants.appName,
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryRed,
-                ),
-                textAlign: TextAlign.center,
+            ),
+          ),
+          // Bottom-right pink blob decoration
+          Positioned(
+            bottom: -60,
+            right: -60,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFB6C1).withOpacity(0.38),
+                shape: BoxShape.circle,
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Masuk ke akun Anda',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: AppTheme.textLight,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 48),
-              AppTextField(
-                label: 'Email',
-                hintText: 'Masukkan email',
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-              ),
-              AppTextField(
-                label: 'Password',
-                hintText: 'Masukkan password',
-                controller: _passwordController,
-                obscureText: true,
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () {},
-                  child: Text(
-                    'Lupa Password?',
-                    style: TextStyle(
-                      color: AppTheme.primaryRed,
-                      fontWeight: FontWeight.w500,
-                    ),
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildHeader(),
+                      const SizedBox(height: 32),
+                      _buildLoginCard(),
+                      const SizedBox(height: 32),
+                      _buildHeartbeatGraphic(),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              AppButton(
-                text: 'Masuk',
-                onPressed: () {
-                  _navigateToDashboard('user');
-                },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Column(
+      children: [
+        // Rounded-square logo with pink gradient and white + icon
+        Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFF6B8A), Color(0xFFE91E63)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFE91E63).withOpacity(0.35),
+                blurRadius: 18,
+                offset: const Offset(0, 7),
               ),
-              const SizedBox(height: 24),
+            ],
+          ),
+          child: const Icon(
+            Icons.add_rounded,
+            size: 46,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 16),
+        RichText(
+          text: const TextSpan(
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              color: Color(0xFF1A1A2E),
+            ),
+            children: [
+              TextSpan(text: 'Medi'),
+              TextSpan(
+                text: 'Track',
+                style: TextStyle(color: AppTheme.primaryRed),
+              ),
+            ],
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Manajemen Resep, Konsultasi &\nAntrian Farmasi',
+          style: TextStyle(
+            fontSize: 13,
+            color: Colors.grey.shade500,
+            fontWeight: FontWeight.w400,
+            height: 1.5,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLoginCard() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.07),
+            blurRadius: 28,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Masuk ke Akun Anda',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF1A1A2E),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Silakan masukkan email dan kata sandi yang\ntelah terdaftar.',
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.grey.shade500,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 22),
+
+          // ── Email Field ──
+          _buildFieldLabel(icon: Icons.email_outlined, label: 'Alamat Email'),
+          const SizedBox(height: 8),
+          _buildEmailField(),
+
+          const SizedBox(height: 18),
+
+          // ── Password Field ──
+          _buildFieldLabel(icon: Icons.lock_outline_rounded, label: 'Kata Sandi'),
+          const SizedBox(height: 8),
+          _buildPasswordField(),
+
+          // Forgot password — right aligned
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () {},
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.only(top: 6, bottom: 0),
+                minimumSize: const Size(0, 28),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                'Lupa Kata Sandi?',
+                style: TextStyle(
+                  color: AppTheme.primaryRed,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // ── Login Button — full-width pill ──
+          SizedBox(
+            height: 54,
+            child: ElevatedButton(
+              onPressed: _isLoading ? null : _handleLogin,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primaryRed,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(32),
+                ),
+                padding: EdgeInsets.zero,
+              ),
+              child: _isLoading
+                  ? const SizedBox(
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Masuk Sekarang',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Icon(Icons.arrow_forward_rounded, size: 20, color: Colors.white),
+                      ],
+                    ),
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // ── Register Link with dividers ──
+          Row(
+            children: [
+              Expanded(child: Divider(color: Colors.grey.shade200, thickness: 1)),
+              const SizedBox(width: 12),
               Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Belum punya akun? ',
-                    style: TextStyle(color: AppTheme.textLight),
+                    'Belum memiliki akun? ',
+                    style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
                   ),
-                  TextButton(
-                    onPressed: () {
+                  GestureDetector(
+                    onTap: () {
                       Navigator.pushNamed(context, AppRoutes.register);
                     },
-                    child: Text(
-                      'Daftar',
+                    child: const Text(
+                      'Daftar Baru',
                       style: TextStyle(
                         color: AppTheme.primaryRed,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 32),
-              const Divider(),
-              const SizedBox(height: 24),
-              Text(
-                'Demo Login (Tanpa Backend)',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.textLight,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              _buildDemoButton('Masuk sebagai User', 'user'),
-              const SizedBox(height: 8),
-              _buildDemoButton('Masuk sebagai Admin', 'admin'),
-              const SizedBox(height: 8),
-              _buildDemoButton('Masuk sebagai Dokter', 'doctor'),
-              const SizedBox(height: 8),
-              _buildDemoButton('Masuk sebagai Farmasi', 'pharmacy'),
+              const SizedBox(width: 12),
+              Expanded(child: Divider(color: Colors.grey.shade200, thickness: 1)),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildDemoButton(String text, String role) {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton(
-        onPressed: () => _navigateToDashboard(role),
-        style: OutlinedButton.styleFrom(
-          side: BorderSide(color: AppTheme.primaryRed),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+  /// Label row: colored icon + bold label, matching the design image
+  Widget _buildFieldLabel({required IconData icon, required String label}) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: AppTheme.primaryRed),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF1A1A2E),
           ),
-          padding: const EdgeInsets.symmetric(vertical: 12),
         ),
-        child: Text(
-          text,
-          style: TextStyle(color: AppTheme.primaryRed),
+      ],
+    );
+  }
+
+  Widget _buildEmailField() {
+    return TextField(
+      controller: _emailController,
+      keyboardType: TextInputType.emailAddress,
+      style: const TextStyle(fontSize: 14),
+      decoration: InputDecoration(
+        hintText: 'nama@example.com',
+        hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+        prefixIcon: Icon(Icons.email_outlined, color: Colors.grey.shade400, size: 20),
+        filled: true,
+        fillColor: const Color(0xFFF7F7F9),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
         ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppTheme.primaryRed, width: 1.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
+    );
+  }
+
+  Widget _buildPasswordField() {
+    return TextField(
+      controller: _passwordController,
+      obscureText: _obscurePassword,
+      style: const TextStyle(fontSize: 14),
+      decoration: InputDecoration(
+        hintText: 'Masukkan kata sandi Anda',
+        hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+        prefixIcon: Icon(Icons.lock_outline_rounded, color: Colors.grey.shade400, size: 20),
+        suffixIcon: IconButton(
+          icon: Icon(
+            _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+            color: Colors.grey.shade400,
+            size: 20,
+          ),
+          onPressed: () {
+            setState(() {
+              _obscurePassword = !_obscurePassword;
+            });
+          },
+        ),
+        filled: true,
+        fillColor: const Color(0xFFF7F7F9),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppTheme.primaryRed, width: 1.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      ),
+    );
+  }
+
+  Widget _buildHeartbeatGraphic() {
+    return CustomPaint(
+      size: const Size(double.infinity, 40),
+      painter: HeartbeatPainter(),
     );
   }
 
@@ -183,4 +416,56 @@ class _LoginScreenState extends State<LoginScreen> {
     _passwordController.dispose();
     super.dispose();
   }
+}
+
+class HeartbeatPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppTheme.primaryRed.withOpacity(0.3)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+
+    final path = Path();
+    final width = size.width;
+    final height = size.height;
+
+    path.moveTo(0, height / 2);
+
+    // Create heartbeat pattern
+    final segmentWidth = width / 6;
+    path.lineTo(segmentWidth * 0.5, height / 2);
+    path.lineTo(segmentWidth * 0.7, height / 2 - 20);
+    path.lineTo(segmentWidth * 0.8, height / 2 + 20);
+    path.lineTo(segmentWidth * 0.9, height / 2 - 15);
+    path.lineTo(segmentWidth * 1.1, height / 2 + 15);
+    path.lineTo(segmentWidth * 1.2, height / 2 - 10);
+    path.lineTo(segmentWidth * 1.3, height / 2 + 10);
+    path.lineTo(segmentWidth * 1.5, height / 2);
+
+    path.lineTo(segmentWidth * 2.0, height / 2);
+    path.lineTo(segmentWidth * 2.2, height / 2 - 20);
+    path.lineTo(segmentWidth * 2.3, height / 2 + 20);
+    path.lineTo(segmentWidth * 2.4, height / 2 - 15);
+    path.lineTo(segmentWidth * 2.6, height / 2 + 15);
+    path.lineTo(segmentWidth * 2.7, height / 2 - 10);
+    path.lineTo(segmentWidth * 2.8, height / 2 + 10);
+    path.lineTo(segmentWidth * 3.0, height / 2);
+
+    path.lineTo(segmentWidth * 3.5, height / 2);
+    path.lineTo(segmentWidth * 3.7, height / 2 - 20);
+    path.lineTo(segmentWidth * 3.8, height / 2 + 20);
+    path.lineTo(segmentWidth * 3.9, height / 2 - 15);
+    path.lineTo(segmentWidth * 4.1, height / 2 + 15);
+    path.lineTo(segmentWidth * 4.2, height / 2 - 10);
+    path.lineTo(segmentWidth * 4.3, height / 2 + 10);
+    path.lineTo(segmentWidth * 4.5, height / 2);
+
+    path.lineTo(width, height / 2);
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }

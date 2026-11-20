@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/routes/app_routes.dart';
-import '../../widgets/app_button.dart';
-import '../../widgets/app_text_field.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -20,140 +18,545 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _confirmPasswordController = TextEditingController();
   final _allergiesController = TextEditingController();
   String _gender = 'Laki-laki';
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+
+  static const Color _primaryPinkRed = Color(0xFFE52557);
+  static const Color _softPinkBadge = Color(0xFFFFEDF2);
+  static const Color _darkText = Color(0xFF1E293B);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('Daftar Akun'),
-        backgroundColor: Colors.white,
-        foregroundColor: AppTheme.primaryRed,
-        elevation: 0,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AppTextField(
-                label: 'Nama Lengkap',
-                hintText: 'Masukkan nama lengkap',
-                controller: _nameController,
+      body: Stack(
+        children: [
+          // Top-right soft pink background blob
+          Positioned(
+            top: -60,
+            right: -60,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFE4EC).withOpacity(0.55),
+                shape: BoxShape.circle,
               ),
-              AppTextField(
-                label: 'Email',
-                hintText: 'Masukkan email',
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-              ),
-              AppTextField(
-                label: 'Nomor HP',
-                hintText: 'Masukkan nomor HP',
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-              ),
-              AppTextField(
-                label: 'Tanggal Lahir',
-                hintText: 'Pilih tanggal lahir',
-                controller: _dateOfBirthController,
-                keyboardType: TextInputType.datetime,
-                suffixIcon: const Icon(Icons.calendar_today),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Jenis Kelamin',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Radio<String>(
-                          value: 'Laki-laki',
-                          groupValue: _gender,
-                          onChanged: (value) {
-                            setState(() {
-                              _gender = value!;
-                            });
-                          },
-                          activeColor: AppTheme.primaryRed,
-                        ),
-                        const Text('Laki-laki'),
-                        const SizedBox(width: 16),
-                        Radio<String>(
-                          value: 'Perempuan',
-                          groupValue: _gender,
-                          onChanged: (value) {
-                            setState(() {
-                              _gender = value!;
-                            });
-                          },
-                          activeColor: AppTheme.primaryRed,
-                        ),
-                        const Text('Perempuan'),
-                      ],
-                    ),
-                  ],
+            ),
+          ),
+          // Bottom-right soft pink background wave/blob
+          Positioned(
+            bottom: -50,
+            right: -40,
+            child: Container(
+              width: 200,
+              height: 180,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFE4EC).withOpacity(0.55),
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(140),
+                  topRight: Radius.circular(80),
                 ),
               ),
-              AppTextField(
-                label: 'Password',
-                hintText: 'Masukkan password',
-                controller: _passwordController,
-                obscureText: true,
-              ),
-              AppTextField(
-                label: 'Konfirmasi Password',
-                hintText: 'Ulangi password',
-                controller: _confirmPasswordController,
-                obscureText: true,
-              ),
-              AppTextField(
-                label: 'Alergi (Opsional)',
-                hintText: 'Masukkan alergi jika ada',
-                controller: _allergiesController,
-              ),
-              const SizedBox(height: 24),
-              AppButton(
-                text: 'Daftar',
-                onPressed: () {
-                  Navigator.pushReplacementNamed(context, AppRoutes.login);
-                },
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Sudah punya akun? ',
-                    style: TextStyle(color: AppTheme.textLight),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
-                    child: Text(
-                      'Masuk',
-                      style: TextStyle(
-                        color: AppTheme.primaryRed,
-                        fontWeight: FontWeight.w600,
+            ),
+          ),
+
+          SafeArea(
+            child: Column(
+              children: [
+                // Top App Bar
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Row(
+                    children: [
+                      // Circular Back Button
+                      InkWell(
+                        onTap: () => Navigator.pop(context),
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFFECF0),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.arrow_back_rounded,
+                            size: 20,
+                            color: _primaryPinkRed,
+                          ),
+                        ),
                       ),
+                      const Expanded(
+                        child: Text(
+                          'Daftar Akun',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: _primaryPinkRed,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 38), // Balance for back button
+                    ],
+                  ),
+                ),
+
+                // Form body
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildHeader(),
+                        const SizedBox(height: 28),
+                        _buildFormFields(),
+                        const SizedBox(height: 28),
+                        _buildRegisterButton(),
+                        const SizedBox(height: 16),
+                        _buildLoginLink(),
+                        const SizedBox(height: 32),
+                      ],
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Column(
+      children: [
+        // Large soft pink circular avatar with user icon
+        Container(
+          width: 76,
+          height: 76,
+          decoration: const BoxDecoration(
+            color: Color(0xFFFFE2E8),
+            shape: BoxShape.circle,
+          ),
+          child: const Center(
+            child: Icon(
+              Icons.person_add_rounded,
+              size: 38,
+              color: _primaryPinkRed,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        RichText(
+          textAlign: TextAlign.center,
+          text: const TextSpan(
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: _darkText,
+            ),
+            children: [
+              TextSpan(text: 'Lengkapi Data '),
+              TextSpan(
+                text: 'Akun Anda',
+                style: TextStyle(color: _primaryPinkRed),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 6),
+        const Text(
+          'Data ini akan digunakan untuk mengakses\nlayanan MediTrack.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 12.5,
+            color: Color(0xFF64748B),
+            height: 1.4,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFormFields() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 1. Nama Lengkap
+        _buildFieldRow(
+          icon: Icons.person_outline_rounded,
+          label: 'Nama Lengkap',
+          child: _buildInputContainer(
+            child: TextField(
+              controller: _nameController,
+              style: const TextStyle(fontSize: 13.5, color: _darkText),
+              decoration: _buildInputDecoration(hint: 'Masukkan nama lengkap'),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // 2. Tanggal Lahir
+        _buildFieldRow(
+          icon: Icons.calendar_today_outlined,
+          label: 'Tanggal Lahir',
+          child: _buildInputContainer(
+            child: TextField(
+              controller: _dateOfBirthController,
+              readOnly: true,
+              style: const TextStyle(fontSize: 13.5, color: _darkText),
+              onTap: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: DateTime(2000),
+                  firstDate: DateTime(1940),
+                  lastDate: DateTime.now(),
+                  builder: (context, child) => Theme(
+                    data: Theme.of(context).copyWith(
+                      colorScheme: const ColorScheme.light(
+                        primary: _primaryPinkRed,
+                      ),
+                    ),
+                    child: child!,
+                  ),
+                );
+                if (picked != null) {
+                  _dateOfBirthController.text =
+                      '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
+                }
+              },
+              decoration: _buildInputDecoration(
+                hint: 'Pilih tanggal lahir',
+                suffix: const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: Color(0xFF64748B),
+                  size: 20,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // 3. Jenis Kelamin
+        _buildFieldRow(
+          icon: Icons.wc_rounded,
+          label: 'Jenis Kelamin',
+          child: Row(
+            children: [
+              _buildGenderPill('Laki-laki'),
+              const SizedBox(width: 14),
+              _buildGenderPill('Perempuan'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // 4. Password
+        _buildFieldRow(
+          icon: Icons.lock_outline_rounded,
+          label: 'Password',
+          child: _buildInputContainer(
+            child: TextField(
+              controller: _passwordController,
+              obscureText: _obscurePassword,
+              style: const TextStyle(fontSize: 13.5, color: _darkText),
+              decoration: _buildInputDecoration(
+                hint: 'Masukkan password',
+                suffix: GestureDetector(
+                  onTap: () => setState(() => _obscurePassword = !_obscurePassword),
+                  child: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    color: const Color(0xFF94A3B8),
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // 5. Konfirmasi Password
+        _buildFieldRow(
+          icon: Icons.lock_outline_rounded,
+          label: 'Konfirmasi Password',
+          child: _buildInputContainer(
+            child: TextField(
+              controller: _confirmPasswordController,
+              obscureText: _obscureConfirmPassword,
+              style: const TextStyle(fontSize: 13.5, color: _darkText),
+              decoration: _buildInputDecoration(
+                hint: 'Ulangi password',
+                suffix: GestureDetector(
+                  onTap: () => setState(
+                      () => _obscureConfirmPassword = !_obscureConfirmPassword),
+                  child: Icon(
+                    _obscureConfirmPassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    color: const Color(0xFF94A3B8),
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // 6. No. HP / WhatsApp (Opsional)
+        _buildFieldRow(
+          icon: Icons.phone_outlined,
+          label: 'No. HP / WhatsApp',
+          optionalSuffix: ' (Opsional)',
+          child: _buildInputContainer(
+            child: TextField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              style: const TextStyle(fontSize: 13.5, color: _darkText),
+              decoration: _buildInputDecoration(
+                hint: 'Masukkan nomor HP (opsional)',
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFieldRow({
+    required IconData icon,
+    required String label,
+    String? optionalSuffix,
+    required Widget child,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Soft pink circle badge with pink-red icon
+        Container(
+          width: 38,
+          height: 38,
+          margin: const EdgeInsets.only(top: 2),
+          decoration: const BoxDecoration(
+            color: _softPinkBadge,
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: Icon(
+              icon,
+              size: 20,
+              color: _primaryPinkRed,
+            ),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (optionalSuffix == null)
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: _darkText,
+                  ),
+                )
+              else
+                RichText(
+                  text: TextSpan(
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: _darkText,
+                    ),
+                    children: [
+                      TextSpan(text: label),
+                      TextSpan(
+                        text: optionalSuffix,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.normal,
+                          color: Color(0xFF94A3B8),
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 6),
+              child,
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInputContainer({required Widget child}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
       ),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      height: 46,
+      alignment: Alignment.center,
+      child: child,
+    );
+  }
+
+  InputDecoration _buildInputDecoration({
+    required String hint,
+    Widget? suffix,
+  }) {
+    return InputDecoration(
+      isDense: true,
+      contentPadding: EdgeInsets.zero,
+      hintText: hint,
+      hintStyle: const TextStyle(
+        color: Color(0xFF94A3B8),
+        fontSize: 13,
+      ),
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+      suffixIcon: suffix != null
+          ? Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: suffix,
+            )
+          : null,
+      suffixIconConstraints: const BoxConstraints(
+        minWidth: 24,
+        minHeight: 24,
+      ),
+    );
+  }
+
+  Widget _buildGenderPill(String label) {
+    final bool isSelected = _gender == label;
+
+    return InkWell(
+      onTap: () => setState(() => _gender = label),
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFFFEDF2) : Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: isSelected ? const Color(0xFFFFC0D0) : const Color(0xFFE2E8F0),
+            width: 1.2,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Radio circle
+            Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? _primaryPinkRed : const Color(0xFFCBD5E1),
+                  width: 1.8,
+                ),
+              ),
+              child: isSelected
+                  ? Center(
+                      child: Container(
+                        width: 9,
+                        height: 9,
+                        decoration: const BoxDecoration(
+                          color: _primaryPinkRed,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected ? _darkText : const Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRegisterButton() {
+    return SizedBox(
+      height: 50,
+      child: ElevatedButton(
+        onPressed: () {
+          Navigator.pushReplacementNamed(context, AppRoutes.login);
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _primaryPinkRed,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(25),
+          ),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.person_add_rounded, size: 20, color: Colors.white),
+            SizedBox(width: 8),
+            Text(
+              'Daftar Sekarang',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+                letterSpacing: 0.2,
+              ),
+            ),
+            SizedBox(width: 8),
+            Icon(Icons.arrow_forward_rounded, size: 20, color: Colors.white),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoginLink() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Text(
+          'Sudah punya akun? ',
+          style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+        ),
+        GestureDetector(
+          onTap: () => Navigator.pop(context),
+          child: const Text(
+            'Masuk',
+            style: TextStyle(
+              color: _primaryPinkRed,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

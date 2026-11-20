@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
-import '../../dummy/dummy_data.dart';
+import '../../data/data.dart';
+import '../../widgets/app_icon_button.dart';
 
 class AdherenceHistoryScreen extends StatelessWidget {
   const AdherenceHistoryScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final stats = DummyData.adherenceStats;
+    final stats = AppData.adherenceStats;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -16,6 +17,18 @@ class AdherenceHistoryScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         foregroundColor: AppTheme.primaryRed,
         elevation: 0,
+        leading: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: AppIconButton(
+            icon: Icons.arrow_back_ios_new_rounded,
+            size: 40,
+            iconSize: 18,
+            backgroundColor: Colors.grey.shade100,
+            iconColor: AppTheme.textDark,
+            onPressed: () => Navigator.pop(context),
+            tooltip: 'Kembali',
+          ),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

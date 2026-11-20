@@ -20,7 +20,9 @@ class StatusCard extends StatelessWidget {
       case 'Aman':
       case 'Sudah Diminum':
         return AppTheme.statusGreen;
-      case '⏳':
+      case 'Menunggu Validasi Admin':
+      case 'Menunggu Validasi Dokter':
+      case 'Belum':
         return AppTheme.statusYellow;
       case 'Tidak Aman':
       case 'Perlu Revisi':
