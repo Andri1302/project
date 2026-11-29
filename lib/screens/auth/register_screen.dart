@@ -565,7 +565,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       validationMessage = 'Nomor telepon harus berisi 8–15 angka.';
     } else if (_dateOfBirthController.text.isEmpty) {
       validationMessage = 'Tanggal lahir wajib dipilih.';
-    } else if (_passwordController.text.length < 6) {
+    } else if (_passwordController.text.runes.length < 6) {
       validationMessage = 'Kata sandi minimal 6 karakter.';
     } else if (_passwordController.text != _confirmPasswordController.text) {
       validationMessage = 'Konfirmasi kata sandi belum cocok.';
@@ -623,7 +623,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         'email-already-in-use' => 'Email sudah terdaftar. Silakan masuk.',
         'operation-not-allowed' =>
           'Pendaftaran email belum aktif. Aktifkan Email/Password di Firebase Authentication.',
-        'weak-password' => 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.',
+        'weak-password' =>
+          'Firebase menolak kata sandi (${e.code}). Periksa aturan Password policy di Firebase Authentication > Settings. ${e.message ?? ''}',
         'invalid-email' => 'Masukkan alamat email yang valid.',
         'network-request-failed' =>
           'Tidak dapat terhubung. Periksa koneksi internet lalu coba lagi.',
