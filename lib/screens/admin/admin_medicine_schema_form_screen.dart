@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../data/medicine_catalog.dart';
 import '../../services/pharmacy_queue_service.dart';
+import '../../services/healthcare_repository.dart';
 import '../../widgets/app_icon_button.dart';
 
 class AdminMedicineSchemaFormScreen extends StatefulWidget {
@@ -25,14 +27,14 @@ class AdminMedicineSchemaFormScreen extends StatefulWidget {
 
 class _AdminMedicineSchemaFormScreenState
     extends State<AdminMedicineSchemaFormScreen> {
-  final PharmacyQueueService _service = PharmacyQueueService();
   late List<_MedicineEntryData> _entries;
 
   @override
   void initState() {
     super.initState();
     _entries = [];
-    if (widget.initialMedicines != null && widget.initialMedicines!.isNotEmpty) {
+    if (widget.initialMedicines != null &&
+        widget.initialMedicines!.isNotEmpty) {
       for (final med in widget.initialMedicines!) {
         _entries.add(_MedicineEntryData.fromItem(med));
       }
@@ -63,7 +65,7 @@ class _AdminMedicineSchemaFormScreenState
     });
   }
 
-  void _saveAll() {
+  Future<void> _saveAll() async {
     // Validate
     for (int i = 0; i < _entries.length; i++) {
       if (_entries[i].namaObatController.text.trim().isEmpty) {
@@ -98,18 +100,48 @@ class _AdminMedicineSchemaFormScreenState
       );
     }).toList();
 
-    _service.savePrescriptionMedicineSchema(
-      resepId: widget.resepId,
-      userId: widget.userId,
-      medicines: finalMedicines,
-    );
+    try {
+      await HealthcareRepository().saveUserMedicines(
+        userId: widget.userId,
+        prescriptionId: widget.resepId,
+        medicines: finalMedicines
+            .map(
+              (medicine) => {
+                'namaObat': medicine.namaObat,
+                'isRacikan': medicine.isRacikan,
+                'dosis': medicine.dosis,
+                'jumlah': medicine.jumlah,
+                'frekuensiPerHari': medicine.frekuensiPerHari,
+                'jamMinum': medicine.jamMinum,
+                'tanggalMulai': medicine.tanggalMulai,
+                'tanggalSelesai': medicine.tanggalSelesai,
+                'tanggalKadaluwarsa': medicine.tanggalKadaluwarsa,
+                'detail': medicine.detail,
+                'harga': medicine.harga,
+              },
+            )
+            .toList(),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menyimpan obat ke Firebase: $error')),
+        );
+      }
+      return;
+    }
 
+    if (!mounted) return;
     Navigator.pop(context, true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+            const Icon(
+              Icons.check_circle_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -157,12 +189,20 @@ class _AdminMedicineSchemaFormScreenState
             padding: const EdgeInsets.only(right: 12),
             child: TextButton.icon(
               icon: const Icon(Icons.save_rounded, size: 18),
-              label: const Text('Simpan', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text(
+                'Simpan',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               style: TextButton.styleFrom(
                 foregroundColor: Colors.white,
                 backgroundColor: AppTheme.statusGreen,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               onPressed: _saveAll,
             ),
@@ -191,7 +231,10 @@ class _AdminMedicineSchemaFormScreenState
                 ),
                 TextButton.icon(
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
-                  label: const Text('Tambah Obat', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: const Text(
+                    'Tambah Obat',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   style: TextButton.styleFrom(
                     foregroundColor: AppTheme.primaryRed,
                   ),
@@ -218,7 +261,9 @@ class _AdminMedicineSchemaFormScreenState
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.statusGreen,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 onPressed: _saveAll,
               ),
@@ -256,7 +301,11 @@ class _AdminMedicineSchemaFormScreenState
                   color: Colors.blue.shade50,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(Icons.lock_rounded, size: 18, color: Colors.blue.shade700),
+                child: Icon(
+                  Icons.lock_rounded,
+                  size: 18,
+                  color: Colors.blue.shade700,
+                ),
               ),
               const SizedBox(width: 8),
               const Text(
@@ -274,7 +323,10 @@ class _AdminMedicineSchemaFormScreenState
             children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(10),
@@ -284,7 +336,10 @@ class _AdminMedicineSchemaFormScreenState
                     children: [
                       const Text(
                         'resepId (Otomatis)',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF64748B),
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -302,7 +357,10 @@ class _AdminMedicineSchemaFormScreenState
               const SizedBox(width: 12),
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(10),
@@ -312,7 +370,10 @@ class _AdminMedicineSchemaFormScreenState
                     children: [
                       const Text(
                         'userId (Otomatis)',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF64748B),
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -333,7 +394,11 @@ class _AdminMedicineSchemaFormScreenState
             const SizedBox(height: 8),
             Text(
               'Pasien: ${widget.patientName} • Pembayaran: Terverifikasi Lunas',
-              style: TextStyle(fontSize: 11.5, color: Colors.green.shade700, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: 11.5,
+                color: Colors.green.shade700,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ],
@@ -365,7 +430,10 @@ class _AdminMedicineSchemaFormScreenState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppTheme.primaryRed.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
@@ -380,7 +448,10 @@ class _AdminMedicineSchemaFormScreenState
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: Colors.red,
+                ),
                 tooltip: 'Hapus Item Obat',
                 onPressed: () => _removeEntry(index),
               ),
@@ -391,7 +462,11 @@ class _AdminMedicineSchemaFormScreenState
           // 1. namaObat with Auto-suggest from 107 Catalog items
           const Text(
             'namaObat (Pilih dari 107 Katalog atau Ketik)',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF475569),
+            ),
           ),
           const SizedBox(height: 6),
           Autocomplete<CatalogMedicine>(
@@ -401,9 +476,11 @@ class _AdminMedicineSchemaFormScreenState
               if (textEditingValue.text.isEmpty) {
                 return MedicineCatalog.items.take(8);
               }
-              return MedicineCatalog.items.where((item) => item.namaObat
-                  .toLowerCase()
-                  .contains(textEditingValue.text.toLowerCase()));
+              return MedicineCatalog.items.where(
+                (item) => item.namaObat.toLowerCase().contains(
+                  textEditingValue.text.toLowerCase(),
+                ),
+              );
             },
             onSelected: (selection) {
               setState(() {
@@ -413,20 +490,23 @@ class _AdminMedicineSchemaFormScreenState
                 entry.hargaController.text = selection.harga.toStringAsFixed(0);
               });
             },
-            fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
-              // Sync text controller
-              entry.namaObatController = controller;
-              return TextField(
-                controller: controller,
-                focusNode: focusNode,
-                decoration: InputDecoration(
-                  hintText: 'Cari atau ketik nama obat...',
-                  isDense: true,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              );
-            },
+            fieldViewBuilder:
+                (context, controller, focusNode, onFieldSubmitted) {
+                  // Sync text controller
+                  entry.namaObatController = controller;
+                  return TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    decoration: InputDecoration(
+                      hintText: 'Cari atau ketik nama obat...',
+                      isDense: true,
+                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+                },
           ),
           const SizedBox(height: 14),
 
@@ -446,11 +526,21 @@ class _AdminMedicineSchemaFormScreenState
                   children: [
                     const Text(
                       'isRacikan (Obat Racikan)',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     Text(
-                      entry.isRacikan ? 'Ya (Racikan Farmasi)' : 'Tidak (Obat Paten)',
-                      style: TextStyle(fontSize: 11, color: entry.isRacikan ? Colors.orange.shade800 : Colors.grey.shade600),
+                      entry.isRacikan
+                          ? 'Ya (Racikan Farmasi)'
+                          : 'Tidak (Obat Paten)',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: entry.isRacikan
+                            ? Colors.orange.shade800
+                            : Colors.grey.shade600,
+                      ),
                     ),
                   ],
                 ),
@@ -478,7 +568,11 @@ class _AdminMedicineSchemaFormScreenState
                   children: [
                     const Text(
                       'dosis',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF475569),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     TextField(
@@ -486,7 +580,9 @@ class _AdminMedicineSchemaFormScreenState
                       decoration: InputDecoration(
                         hintText: 'Contoh: 3x1 tablet',
                         isDense: true,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ],
@@ -500,7 +596,11 @@ class _AdminMedicineSchemaFormScreenState
                   children: [
                     const Text(
                       'jumlah',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF475569),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     TextField(
@@ -508,7 +608,9 @@ class _AdminMedicineSchemaFormScreenState
                       decoration: InputDecoration(
                         hintText: '10 Tablet',
                         isDense: true,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ],
@@ -527,14 +629,20 @@ class _AdminMedicineSchemaFormScreenState
                   children: [
                     const Text(
                       'frekuensiPerHari',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF475569),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<int>(
                       value: entry.frekuensiPerHari,
                       decoration: InputDecoration(
                         isDense: true,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       items: const [
                         DropdownMenuItem(value: 1, child: Text('1x Sehari')),
@@ -548,8 +656,15 @@ class _AdminMedicineSchemaFormScreenState
                             entry.frekuensiPerHari = val;
                             if (val == 1) entry.jamMinum = ['08:00'];
                             if (val == 2) entry.jamMinum = ['08:00', '20:00'];
-                            if (val == 3) entry.jamMinum = ['07:00', '13:00', '19:00'];
-                            if (val == 4) entry.jamMinum = ['06:00', '12:00', '18:00', '22:00'];
+                            if (val == 3)
+                              entry.jamMinum = ['07:00', '13:00', '19:00'];
+                            if (val == 4)
+                              entry.jamMinum = [
+                                '06:00',
+                                '12:00',
+                                '18:00',
+                                '22:00',
+                              ];
                           });
                         }
                       },
@@ -564,7 +679,11 @@ class _AdminMedicineSchemaFormScreenState
                   children: [
                     const Text(
                       'harga (Rp)',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF475569),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     TextField(
@@ -573,7 +692,9 @@ class _AdminMedicineSchemaFormScreenState
                       decoration: InputDecoration(
                         hintText: '0',
                         isDense: true,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ],
@@ -589,7 +710,11 @@ class _AdminMedicineSchemaFormScreenState
             children: [
               const Text(
                 'jamMinum (Jadwal Pengingat Pasien)',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF475569),
+                ),
               ),
               const SizedBox(height: 6),
               Wrap(
@@ -597,10 +722,20 @@ class _AdminMedicineSchemaFormScreenState
                 runSpacing: 6,
                 children: entry.jamMinum.map((time) {
                   return Chip(
-                    label: Text(time, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    label: Text(
+                      time,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     backgroundColor: const Color(0xFFFFEDF2),
                     labelStyle: const TextStyle(color: AppTheme.primaryRed),
-                    avatar: const Icon(Icons.access_time_rounded, size: 16, color: AppTheme.primaryRed),
+                    avatar: const Icon(
+                      Icons.access_time_rounded,
+                      size: 16,
+                      color: AppTheme.primaryRed,
+                    ),
                   );
                 }).toList(),
               ),
@@ -611,7 +746,11 @@ class _AdminMedicineSchemaFormScreenState
           // 5. tanggalMulai, tanggalSelesai, tanggalKadaluwarsa
           const Text(
             'Periode Pengobatan & Masa Berlaku',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF475569),
+            ),
           ),
           const SizedBox(height: 6),
           Row(
@@ -685,7 +824,11 @@ class _AdminMedicineSchemaFormScreenState
           // 6. detail (Aturan pakai)
           const Text(
             'detail (Aturan Pakai / Instruksi Konsumsi)',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF475569),
+            ),
           ),
           const SizedBox(height: 6),
           TextField(
@@ -694,7 +837,9 @@ class _AdminMedicineSchemaFormScreenState
             decoration: InputDecoration(
               hintText: 'Contoh: Sesudah makan atau sebelum tidur malam',
               isDense: true,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           ),
         ],
@@ -720,16 +865,27 @@ class _AdminMedicineSchemaFormScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)), overflow: TextOverflow.ellipsis),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+              overflow: TextOverflow.ellipsis,
+            ),
             const SizedBox(height: 2),
             Row(
               children: [
-                const Icon(Icons.calendar_today_rounded, size: 12, color: AppTheme.primaryRed),
+                const Icon(
+                  Icons.calendar_today_rounded,
+                  size: 12,
+                  color: AppTheme.primaryRed,
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     value,
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -772,16 +928,16 @@ class _MedicineEntryData {
   factory _MedicineEntryData.empty() {
     return _MedicineEntryData(
       namaObatController: TextEditingController(),
-      dosisController: TextEditingController(text: '3 x sehari 1 tablet'),
-      jumlahController: TextEditingController(text: '10 Tablet'),
-      detailController: TextEditingController(text: 'Sesudah Makan'),
-      hargaController: TextEditingController(text: '15000'),
+      dosisController: TextEditingController(),
+      jumlahController: TextEditingController(),
+      detailController: TextEditingController(),
+      hargaController: TextEditingController(),
       isRacikan: false,
-      frekuensiPerHari: 3,
-      jamMinum: ['07:00', '13:00', '19:00'],
-      tanggalMulai: '2026-10-29',
-      tanggalSelesai: '2026-11-05',
-      tanggalKadaluwarsa: '2028-12-31',
+      frekuensiPerHari: 0,
+      jamMinum: [],
+      tanggalMulai: '',
+      tanggalSelesai: '',
+      tanggalKadaluwarsa: '',
     );
   }
 
@@ -791,7 +947,9 @@ class _MedicineEntryData {
       dosisController: TextEditingController(text: item.dosis),
       jumlahController: TextEditingController(text: item.jumlah),
       detailController: TextEditingController(text: item.detail),
-      hargaController: TextEditingController(text: item.harga.toStringAsFixed(0)),
+      hargaController: TextEditingController(
+        text: item.harga.toStringAsFixed(0),
+      ),
       isRacikan: item.isRacikan,
       frekuensiPerHari: item.frekuensiPerHari,
       jamMinum: List<String>.from(item.jamMinum),

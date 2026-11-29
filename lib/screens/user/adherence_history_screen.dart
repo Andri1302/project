@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_database/firebase_database.dart';
+
 import '../../core/theme/app_theme.dart';
-import '../../data/data.dart';
+import '../../services/firebase_service.dart';
 import '../../widgets/app_icon_button.dart';
 
 class AdherenceHistoryScreen extends StatelessWidget {
@@ -8,41 +10,77 @@ class AdherenceHistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stats = AppData.adherenceStats;
+    final uid = FirebaseService.auth.currentUser!.uid;
+    return StreamBuilder<DatabaseEvent>(
+      stream: FirebaseService.database.ref('users/$uid/doseLogs').onValue,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Scaffold(
+            body: Center(child: Text('Gagal memuat riwayat konsumsi.')),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final value = snapshot.data!.snapshot.value;
+        final history = <String, int>{};
+        var taken = 0;
+        if (value is Map) {
+          for (final dateEntry in value.entries) {
+            if (dateEntry.value is! Map) continue;
+            final dateLogs = Map<dynamic, dynamic>.from(dateEntry.value as Map);
+            final count = dateLogs.values
+                .where((log) => log is Map && log['status'] == 'taken')
+                .length;
+            if (count > 0) history['${dateEntry.key}'] = count;
+            taken += count;
+          }
+        }
+        final stats = <String, int>{
+          'taken': taken,
+          'missed': 0,
+          'pending': 0,
+          'total': taken,
+          'percentage': taken == 0 ? 0 : 100,
+        };
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('Riwayat Kepatuhan'),
-        backgroundColor: Colors.white,
-        foregroundColor: AppTheme.primaryRed,
-        elevation: 0,
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: AppIconButton(
-            icon: Icons.arrow_back_ios_new_rounded,
-            size: 40,
-            iconSize: 18,
-            backgroundColor: Colors.grey.shade100,
-            iconColor: AppTheme.textDark,
-            onPressed: () => Navigator.pop(context),
-            tooltip: 'Kembali',
+        return Scaffold(
+          backgroundColor: Colors.white,
+          appBar: AppBar(
+            title: const Text('Riwayat Kepatuhan'),
+            backgroundColor: Colors.white,
+            foregroundColor: AppTheme.primaryRed,
+            elevation: 0,
+            leading: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: AppIconButton(
+                icon: Icons.arrow_back_ios_new_rounded,
+                size: 40,
+                iconSize: 18,
+                backgroundColor: Colors.grey.shade100,
+                iconColor: AppTheme.textDark,
+                onPressed: () => Navigator.pop(context),
+                tooltip: 'Kembali',
+              ),
+            ),
           ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildPercentageCard(stats['percentage']!),
-            const SizedBox(height: 24),
-            _buildStatsSection(stats),
-            const SizedBox(height: 24),
-            _buildHistoryList(),
-          ],
-        ),
-      ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildPercentageCard(stats['percentage']!),
+                const SizedBox(height: 24),
+                _buildStatsSection(stats),
+                const SizedBox(height: 24),
+                _buildHistoryList(history),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -54,10 +92,7 @@ class AdherenceHistoryScreen extends StatelessWidget {
           children: [
             const Text(
               'Kepatuhan Minum Obat',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 16),
             Text(
@@ -71,16 +106,15 @@ class AdherenceHistoryScreen extends StatelessWidget {
             const SizedBox(height: 8),
             const Text(
               'Minggu Ini',
-              style: TextStyle(
-                fontSize: 14,
-                color: AppTheme.textLight,
-              ),
+              style: TextStyle(fontSize: 14, color: AppTheme.textLight),
             ),
             const SizedBox(height: 16),
             LinearProgressIndicator(
               value: percentage / 100,
               backgroundColor: AppTheme.textLight.withOpacity(0.2),
-              valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AppTheme.primaryRed,
+              ),
             ),
           ],
         ),
@@ -97,13 +131,14 @@ class AdherenceHistoryScreen extends StatelessWidget {
           children: [
             const Text(
               'Statistik',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            _buildStatRow('Sudah Diminum', stats['taken']!, AppTheme.statusGreen),
+            _buildStatRow(
+              'Sudah Diminum',
+              stats['taken']!,
+              AppTheme.statusGreen,
+            ),
             const SizedBox(height: 12),
             _buildStatRow('Terlewat', stats['missed']!, AppTheme.statusRed),
             const SizedBox(height: 12),
@@ -122,10 +157,7 @@ class AdherenceHistoryScreen extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 14),
-        ),
+        Text(label, style: const TextStyle(fontSize: 14)),
         Text(
           value.toString(),
           style: TextStyle(
@@ -138,23 +170,23 @@ class AdherenceHistoryScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHistoryList() {
+  Widget _buildHistoryList(Map<String, int> history) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
           'Riwayat',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
-        _buildHistoryItem('07 Oktober 2026', '85%'),
-        const SizedBox(height: 8),
-        _buildHistoryItem('06 Oktober 2026', '100%'),
-        const SizedBox(height: 8),
-        _buildHistoryItem('05 Oktober 2026', '75%'),
+        if (history.isEmpty)
+          const Text(
+            'Belum ada catatan konsumsi untuk akun ini.',
+            style: TextStyle(color: AppTheme.textLight),
+          )
+        else
+          for (final entry in history.entries.toList().reversed)
+            _buildHistoryItem(entry.key, '${entry.value} dosis'),
       ],
     );
   }
@@ -168,10 +200,7 @@ class AdherenceHistoryScreen extends StatelessWidget {
           children: [
             Text(
               date,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
             Text(
               percentage,

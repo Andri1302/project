@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
 import '../../services/pharmacy_queue_service.dart';
@@ -171,9 +170,10 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
           _buildPostConsultationCard(),
           const SizedBox(height: 16),
 
-          // Card 2: Antrian Farmasi: A-042
-          _buildPharmacyQueueCard(activeQueue),
-          const SizedBox(height: 22),
+          if (activeQueue != null) ...[
+            _buildPharmacyQueueCard(activeQueue),
+            const SizedBox(height: 22),
+          ],
 
           // Section 1: Pengingat
           const Text(
@@ -194,25 +194,17 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
             onTap: () => setState(() => _currentIndex = 1),
           ),
           const SizedBox(height: 12),
-          _buildMedicineCard(
-            name: 'Paracetamol',
-            dosage: '500 mg',
-            time: '07:00',
-            status: 'Sudah Diminum',
-          ),
-          const SizedBox(height: 8),
-          _buildMedicineCard(
-            name: 'Amoxicillin',
-            dosage: '500 mg',
-            time: '13:00',
-            status: 'Belum',
-          ),
-          const SizedBox(height: 8),
-          _buildMedicineCard(
-            name: 'Paracetamol',
-            dosage: '500 mg',
-            time: '19:00',
-            status: 'Belum',
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Text(
+              'Belum ada jadwal obat. Jadwal akan muncul setelah obat ditambahkan untuk akun ini.',
+              style: TextStyle(fontSize: 12, color: _greySub),
+            ),
           ),
           const SizedBox(height: 18),
 
@@ -399,7 +391,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Dr. Budi Santoso • Resep telah\ntervalidasi',
+                      'Lihat konsultasi atau unggah resep Anda.',
                       style: TextStyle(
                         fontSize: 11,
                         color: _greySub,
@@ -502,13 +494,13 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     );
   }
 
-  /// Card 2: Antrian Farmasi: A-042
+  /// Current user's active pharmacy queue card.
   Widget _buildPharmacyQueueCard(PharmacyQueueItem? activeQueue) {
-    final queueNumber = activeQueue?.queueNumber ?? 'A-042';
-    final pharmacyName = activeQueue != null
-        ? '${activeQueue.pharmacyName} (${activeQueue.paymentStatus})'
-        : 'Apotek Kimia Farma\nDiponegoro (Lunas)';
-    final queueStatus = activeQueue?.status ?? 'Menunggu';
+    if (activeQueue == null) return const SizedBox.shrink();
+    final queueNumber = activeQueue.queueNumber;
+    final pharmacyName =
+        '${activeQueue.pharmacyName} (${activeQueue.paymentStatus})';
+    final queueStatus = activeQueue.status;
 
     return Container(
       padding: const EdgeInsets.all(14),

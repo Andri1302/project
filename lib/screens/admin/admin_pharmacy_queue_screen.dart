@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
-import '../../core/routes/app_routes.dart';
 import '../../services/pharmacy_queue_service.dart';
 import '../../widgets/app_icon_button.dart';
 import 'admin_medicine_schema_form_screen.dart';
@@ -9,7 +9,8 @@ class AdminPharmacyQueueScreen extends StatefulWidget {
   const AdminPharmacyQueueScreen({super.key});
 
   @override
-  State<AdminPharmacyQueueScreen> createState() => _AdminPharmacyQueueScreenState();
+  State<AdminPharmacyQueueScreen> createState() =>
+      _AdminPharmacyQueueScreenState();
 }
 
 class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
@@ -80,11 +81,17 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                       children: [
                         Row(
                           children: const [
-                            Icon(Icons.qr_code_scanner_rounded, color: AppTheme.primaryRed),
+                            Icon(
+                              Icons.qr_code_scanner_rounded,
+                              color: AppTheme.primaryRed,
+                            ),
                             SizedBox(width: 8),
                             Text(
                               'Verifikasi Token Pengambilan Obat',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
@@ -105,9 +112,11 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                           child: TextField(
                             controller: tokenController,
                             decoration: InputDecoration(
-                              hintText: 'Contoh: TKN-8F92A1',
+                              hintText: 'Masukkan token dari pengguna',
                               isDense: true,
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                           ),
                         ),
@@ -116,11 +125,15 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.primaryRed,
                             foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                           onPressed: () {
                             setModalState(() {
-                              verificationResult = _service.verifyBarcodeToken(tokenController.text);
+                              verificationResult = _service.verifyBarcodeToken(
+                                tokenController.text,
+                              );
                             });
                           },
                           child: const Text('Periksa'),
@@ -134,29 +147,16 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                       runSpacing: 6,
                       children: [
                         ActionChip(
-                          label: const Text('Token Aktif A-042', style: TextStyle(fontSize: 11)),
-                          onPressed: () {
-                            tokenController.text = 'TKN-8F92A1';
-                            setModalState(() {
-                              verificationResult = _service.verifyBarcodeToken(tokenController.text);
-                            });
-                          },
-                        ),
-                        ActionChip(
-                          label: const Text('Token Sudah Diambil A-040', style: TextStyle(fontSize: 11)),
-                          onPressed: () {
-                            tokenController.text = 'TKN-40A7D3';
-                            setModalState(() {
-                              verificationResult = _service.verifyBarcodeToken(tokenController.text);
-                            });
-                          },
-                        ),
-                        ActionChip(
-                          label: const Text('Token Palsu / Tidak Valid', style: TextStyle(fontSize: 11)),
+                          label: const Text(
+                            'Token Palsu / Tidak Valid',
+                            style: TextStyle(fontSize: 11),
+                          ),
                           onPressed: () {
                             tokenController.text = 'TKN-INVALID-999';
                             setModalState(() {
-                              verificationResult = _service.verifyBarcodeToken(tokenController.text);
+                              verificationResult = _service.verifyBarcodeToken(
+                                tokenController.text,
+                              );
                             });
                           },
                         ),
@@ -194,7 +194,10 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                               const SizedBox(height: 8),
                               Text(
                                 'Pasien: ${verificationResult!['item'].patientName}',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               Text(
                                 'Apotek: ${verificationResult!['item'].pharmacyName}',
@@ -204,12 +207,19 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                               SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton.icon(
-                                  icon: const Icon(Icons.check_circle_rounded, size: 18),
-                                  label: const Text('Konfirmasi Obat Sudah Diserahkan (Selesai)'),
+                                  icon: const Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text(
+                                    'Konfirmasi Obat Sudah Diserahkan (Selesai)',
+                                  ),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppTheme.statusGreen,
                                     foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
                                   ),
                                   onPressed: () {
                                     _service.updateQueueStatus(
@@ -252,7 +262,11 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+            const Icon(
+              Icons.check_circle_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -264,7 +278,9 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
         ),
         backgroundColor: newStatus == 'Sudah Siap'
             ? AppTheme.statusGreen
-            : (newStatus == 'Menunggu' ? const Color(0xFFD97706) : AppTheme.primaryRed),
+            : (newStatus == 'Menunggu'
+                  ? const Color(0xFFD97706)
+                  : AppTheme.primaryRed),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
@@ -273,9 +289,15 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final waitingCount = _service.queueItems.where((i) => i.status == 'Menunggu').length;
-    final readyCount = _service.queueItems.where((i) => i.status == 'Sudah Siap').length;
-    final completedCount = _service.queueItems.where((i) => i.status == 'Selesai').length;
+    final waitingCount = _service.queueItems
+        .where((i) => i.status == 'Menunggu')
+        .length;
+    final readyCount = _service.queueItems
+        .where((i) => i.status == 'Sudah Siap')
+        .length;
+    final completedCount = _service.queueItems
+        .where((i) => i.status == 'Selesai')
+        .length;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -451,7 +473,11 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                 _searchController.clear();
                 setState(() {});
               },
-              child: const Icon(Icons.clear, size: 18, color: Color(0xFF64748B)),
+              child: const Icon(
+                Icons.clear,
+                size: 18,
+                color: Color(0xFF64748B),
+              ),
             ),
         ],
       ),
@@ -459,7 +485,11 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
   }
 
   Widget _buildMetricCard(
-      String title, String count, IconData icon, Color color) {
+    String title,
+    String count,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       decoration: BoxDecoration(
@@ -514,9 +544,7 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
           fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           fontSize: 12,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         side: BorderSide.none,
         padding: const EdgeInsets.symmetric(horizontal: 8),
       ),
@@ -555,7 +583,10 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppTheme.primaryRed.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
@@ -574,7 +605,10 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                 const Spacer(),
                 // Queue Notification Status Badge
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: statusColor.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(8),
@@ -652,10 +686,7 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                     ),
                     Text(
                       '${item.medicines.length} Item Obat',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.textLight,
-                      ),
+                      style: TextStyle(fontSize: 11, color: AppTheme.textLight),
                     ),
                   ],
                 ),
@@ -672,7 +703,10 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
               runSpacing: 4,
               children: item.medicines.map((m) {
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(6),
@@ -707,7 +741,9 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                   icon: Icons.hourglass_top_rounded,
                   size: 38,
                   iconSize: 18,
-                  backgroundColor: isWaiting ? const Color(0xFFD97706) : Colors.grey.shade100,
+                  backgroundColor: isWaiting
+                      ? const Color(0xFFD97706)
+                      : Colors.grey.shade100,
                   iconColor: isWaiting ? Colors.white : Colors.grey.shade700,
                   onPressed: () => _updateStatus(item, 'Menunggu'),
                   tooltip: 'Ubah Status ke "Menunggu"',
@@ -718,7 +754,9 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                   icon: Icons.check_circle_rounded,
                   size: 38,
                   iconSize: 20,
-                  backgroundColor: isReady ? AppTheme.statusGreen : Colors.grey.shade100,
+                  backgroundColor: isReady
+                      ? AppTheme.statusGreen
+                      : Colors.grey.shade100,
                   iconColor: isReady ? Colors.white : AppTheme.statusGreen,
                   onPressed: () => _updateStatus(item, 'Sudah Siap'),
                   tooltip: 'Ubah Status ke "Sudah Siap"',
@@ -729,7 +767,9 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                   icon: Icons.done_all_rounded,
                   size: 38,
                   iconSize: 20,
-                  backgroundColor: isCompleted ? Colors.blueGrey : Colors.grey.shade100,
+                  backgroundColor: isCompleted
+                      ? Colors.blueGrey
+                      : Colors.grey.shade100,
                   iconColor: isCompleted ? Colors.white : Colors.blueGrey,
                   onPressed: () => _updateStatus(item, 'Selesai'),
                   tooltip: 'Tandai Selesai Diambil',
@@ -760,7 +800,7 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                         MaterialPageRoute(
                           builder: (context) => AdminMedicineSchemaFormScreen(
                             resepId: item.submissionId,
-                            userId: 'user001',
+                            userId: item.userId,
                             patientName: item.patientName,
                             initialMedicines: item.medicines,
                           ),
@@ -929,48 +969,56 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      ...item.medicines.map((m) => Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.grey.shade200),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.medication_rounded,
-                                    color: AppTheme.primaryRed, size: 20),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${m.name} ${m.dosage}',
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13),
+                      ...item.medicines.map(
+                        (m) => Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.medication_rounded,
+                                color: AppTheme.primaryRed,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${m.name} ${m.dosage}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
                                       ),
-                                      Text(
-                                        m.rule,
-                                        style: TextStyle(
-                                            fontSize: 11,
-                                            color: Colors.grey.shade600),
+                                    ),
+                                    Text(
+                                      m.rule,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.grey.shade600,
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                                Text(
-                                  m.quantity,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                      color: AppTheme.primaryRed),
+                              ),
+                              Text(
+                                m.quantity,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  color: AppTheme.primaryRed,
                                 ),
-                              ],
-                            ),
-                          )),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 16),
                       const Text(
                         'Informasi Pembayaran Pasien',
@@ -981,10 +1029,16 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                       ),
                       const SizedBox(height: 8),
                       _buildModalInfoRow('Nomor Tagihan', item.invoiceNumber),
-                      _buildModalInfoRow('Metode Pembayaran', item.paymentMethod),
+                      _buildModalInfoRow(
+                        'Metode Pembayaran',
+                        item.paymentMethod,
+                      ),
                       _buildModalInfoRow('Status Bayar', item.paymentStatus),
                       _buildModalInfoRow('Waktu Transaksi', item.paymentTime),
-                      _buildModalInfoRow('Total Transaksi', 'Rp ${item.totalAmount.toStringAsFixed(0)}'),
+                      _buildModalInfoRow(
+                        'Total Transaksi',
+                        'Rp ${item.totalAmount.toStringAsFixed(0)}',
+                      ),
                       if (item.paymentStatus == 'Lunas') ...[
                         const SizedBox(height: 16),
                         SizedBox(
@@ -1005,12 +1059,13 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => AdminMedicineSchemaFormScreen(
-                                    resepId: item.submissionId,
-                                    userId: 'user001',
-                                    patientName: item.patientName,
-                                    initialMedicines: item.medicines,
-                                  ),
+                                  builder: (context) =>
+                                      AdminMedicineSchemaFormScreen(
+                                        resepId: item.submissionId,
+                                        userId: item.userId,
+                                        patientName: item.patientName,
+                                        initialMedicines: item.medicines,
+                                      ),
                                 ),
                               );
                             },
@@ -1034,8 +1089,14 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-          Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          ),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
@@ -1050,10 +1111,7 @@ class _AdminPharmacyQueueScreenState extends State<AdminPharmacyQueueScreen> {
           const SizedBox(height: 12),
           Text(
             'Tidak ada antrian dengan filter "$_selectedFilter"',
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.grey.shade600,
-            ),
+            style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
           ),
         ],
       ),

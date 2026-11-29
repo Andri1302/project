@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_database/firebase_database.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:intl/intl.dart';
+
 import '../../core/theme/app_theme.dart';
-import '../../data/data.dart';
 import '../../services/pharmacy_queue_service.dart';
+import '../../services/firebase_service.dart';
 
 class MedicineCalendarScreen extends StatefulWidget {
   final bool showAppBar;
@@ -16,24 +18,8 @@ class MedicineCalendarScreen extends StatefulWidget {
 class _MedicineCalendarScreenState extends State<MedicineCalendarScreen> {
   final PharmacyQueueService _pharmacyService = PharmacyQueueService();
 
-  // Default to 28 Oktober 2026 as shown in design reference
-  DateTime _selectedDay = DateTime(2026, 10, 28);
-  DateTime _focusedDay = DateTime(2026, 10, 28);
-
-  // Local interactive schedule state map for user dose confirmations
-  final Map<String, Map<String, String>> _dynamicSchedules = {
-    '2026-10-28': {
-      '07:00': 'Paracetamol 500 mg - Sudah Diminum',
-      '13:00': 'Amoxicillin 500 mg - Belum',
-      '19:00': 'Paracetamol 500 mg - Belum',
-    },
-    '2026-10-29': {
-      '07:00': 'Paracetamol 500 mg - Belum',
-      '09:00': 'Vitamin C 500 mg - Belum',
-      '13:00': 'Amoxicillin 500 mg - Belum',
-      '19:00': 'Paracetamol 500 mg - Belum',
-    },
-  };
+  DateTime _selectedDay = DateTime.now();
+  DateTime _focusedDay = DateTime.now();
 
   static const Color _primaryPinkRed = Color(0xFFE52557);
   static const Color _darkText = Color(0xFF1E293B);
@@ -68,7 +54,7 @@ class _MedicineCalendarScreenState extends State<MedicineCalendarScreen> {
       'September',
       'Oktober',
       'November',
-      'Desember'
+      'Desember',
     ];
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
@@ -86,22 +72,41 @@ class _MedicineCalendarScreenState extends State<MedicineCalendarScreen> {
       'September',
       'Oktober',
       'November',
-      'Desember'
+      'Desember',
     ];
     return '${months[date.month - 1]} ${date.year}';
   }
 
-  void _confirmDoseTaken(String dateKey, String timeKey, String currentEntry) {
+  Future<void> _confirmDoseTaken(
+    String dateKey,
+    String timeKey,
+    String currentEntry,
+  ) async {
     final medName = currentEntry.split(' - ')[0];
-    setState(() {
-      _dynamicSchedules[dateKey]?[timeKey] = '$medName - Sudah Diminum';
-    });
+    final parts = timeKey.split('__');
+    final medicineId = parts.last;
+    final displayTime = parts.first;
+    final uid = FirebaseService.auth.currentUser!.uid;
+    await FirebaseService.database
+        .ref('users/$uid/doseLogs/$dateKey/${medicineId}_$displayTime')
+        .set({
+          'medicineId': medicineId,
+          'medicineName': medName,
+          'time': displayTime,
+          'status': 'taken',
+          'updatedAt': ServerValue.timestamp,
+        });
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+            const Icon(
+              Icons.check_circle_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -354,14 +359,82 @@ class _MedicineCalendarScreenState extends State<MedicineCalendarScreen> {
 
   Widget _buildScheduleSection() {
     final selectedDateStr = DateFormat('yyyy-MM-dd').format(_selectedDay);
+    final uid = FirebaseService.auth.currentUser!.uid;
+    return StreamBuilder<DatabaseEvent>(
+      stream: FirebaseService.database.ref('users/$uid/medicines').onValue,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Padding(
+            padding: EdgeInsets.all(18),
+            child: Text('Gagal memuat jadwal obat.'),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.all(18),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
 
-    // Retrieve either dynamic schedule or default schedule if activated
-    final isActivated = _pharmacyService.isMedicineScheduleActivated;
-    final Map<String, String>? schedule = isActivated
-        ? (_dynamicSchedules[selectedDateStr] ??
-            AppData.medicineSchedule[selectedDateStr])
-        : AppData.medicineSchedule[selectedDateStr];
+        final schedule = <String, String>{};
+        final records = snapshot.data!.snapshot.value;
+        if (records is Map) {
+          for (final row in records.entries) {
+            if (row.value is! Map) continue;
+            final medicine = Map<dynamic, dynamic>.from(row.value as Map);
+            final start = DateTime.tryParse(
+              '${medicine['tanggalMulai'] ?? ''}',
+            );
+            final end = DateTime.tryParse(
+              '${medicine['tanggalSelesai'] ?? ''}',
+            );
+            final day = DateTime(
+              _selectedDay.year,
+              _selectedDay.month,
+              _selectedDay.day,
+            );
+            if (start != null &&
+                day.isBefore(DateTime(start.year, start.month, start.day)))
+              continue;
+            if (end != null &&
+                day.isAfter(DateTime(end.year, end.month, end.day)))
+              continue;
+            final rawTimes = medicine['jamMinum'];
+            if (rawTimes is! List) continue;
+            for (final time in rawTimes) {
+              schedule['${time}__${row.key}'] =
+                  '${medicine['namaObat'] ?? 'Obat'} - Belum';
+            }
+          }
+        }
 
+        return StreamBuilder<DatabaseEvent>(
+          stream: FirebaseService.database
+              .ref('users/$uid/doseLogs/$selectedDateStr')
+              .onValue,
+          builder: (context, logsSnapshot) {
+            final logs = logsSnapshot.data?.snapshot.value;
+            if (logs is Map) {
+              for (final log in logs.values) {
+                if (log is! Map || log['status'] != 'taken') continue;
+                final key = '${log['time']}__${log['medicineId']}';
+                if (schedule.containsKey(key)) {
+                  schedule[key] = '${log['medicineName']} - Sudah Diminum';
+                }
+              }
+            }
+            return _buildScheduleCard(selectedDateStr, schedule);
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildScheduleCard(
+    String selectedDateStr,
+    Map<String, String> schedule,
+  ) {
+    final isActivated = schedule.isNotEmpty;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 18),
       padding: const EdgeInsets.all(16),
@@ -419,10 +492,7 @@ class _MedicineCalendarScreenState extends State<MedicineCalendarScreen> {
                       isActivated
                           ? 'Jadwal Konsumsi Obat (Aktif)'
                           : 'Jadwal Konsumsi Obat',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: _greySub,
-                      ),
+                      style: const TextStyle(fontSize: 12, color: _greySub),
                     ),
                   ],
                 ),
@@ -432,7 +502,7 @@ class _MedicineCalendarScreenState extends State<MedicineCalendarScreen> {
           const SizedBox(height: 14),
 
           // Display either Schedule Items or Empty Note matching screenshot
-          if (schedule == null || schedule.isEmpty)
+          if (schedule.isEmpty)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -466,31 +536,22 @@ class _MedicineCalendarScreenState extends State<MedicineCalendarScreen> {
                     const SizedBox(height: 10),
                     const Divider(height: 1),
                     const SizedBox(height: 8),
-                    Row(
+                    const Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.info_outline_rounded,
                           size: 15,
                           color: Color(0xFFDE781E),
                         ),
-                        const SizedBox(width: 6),
-                        const Expanded(
+                        SizedBox(width: 6),
+                        Expanded(
                           child: Text(
-                            'Catatan: Pengingat minum obat akan aktif otomatis setelah Anda mengambil obat di apotek.',
+                            'Jadwal akan muncul setelah admin menambahkan obat untuk akun ini.',
                             style: TextStyle(
                               fontSize: 11,
                               color: Color(0xFF9A3412),
                             ),
                           ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            _pharmacyService.updateQueueStatus(
-                              'PHA-2026-0042',
-                              'Sudah Diambil',
-                            );
-                          },
-                          child: const Text('Aktifkan Uji'),
                         ),
                       ],
                     ),
@@ -501,11 +562,13 @@ class _MedicineCalendarScreenState extends State<MedicineCalendarScreen> {
           else
             Column(
               children: schedule.entries
-                  .map((entry) => _buildScheduleItem(
-                        selectedDateStr,
-                        entry.key,
-                        entry.value,
-                      ))
+                  .map(
+                    (entry) => _buildScheduleItem(
+                      selectedDateStr,
+                      entry.key,
+                      entry.value,
+                    ),
+                  )
                   .toList(),
             ),
         ],
@@ -514,15 +577,9 @@ class _MedicineCalendarScreenState extends State<MedicineCalendarScreen> {
   }
 
   Widget _buildScheduleItem(String dateKey, String time, String status) {
+    final displayTime = time.split('__').first;
     final bool isSudah = status.contains('Sudah');
-    final Color statusColor = isSudah
-        ? AppTheme.statusGreen
-        : (status.contains('Terlewat')
-            ? AppTheme.statusRed
-            : const Color(0xFFDE781E));
-
     final medicineName = status.split(' - ')[0];
-    final medicineStatus = status.split(' - ')[1];
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -564,11 +621,8 @@ class _MedicineCalendarScreenState extends State<MedicineCalendarScreen> {
                   ),
                 ),
                 Text(
-                  '$time WIB • Instruksi: Terverifikasi Farmasi',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: _greySub,
-                  ),
+                  '$displayTime WIB â€¢ Instruksi: Terverifikasi Farmasi',
+                  style: const TextStyle(fontSize: 11, color: _greySub),
                 ),
               ],
             ),
@@ -594,7 +648,10 @@ class _MedicineCalendarScreenState extends State<MedicineCalendarScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: _primaryPinkRed,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 minimumSize: const Size(0, 30),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),

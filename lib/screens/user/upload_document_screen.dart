@@ -64,7 +64,10 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
         bytes: _bytes!,
         fields: {
           'userName': profile['nama'] ?? user.displayName ?? '',
+          'userEmail': user.email ?? '',
           'userPhone': profile['nomorTelepon'] ?? '',
+          'userDateOfBirth': profile['tanggalLahir'] ?? '',
+          'userGender': profile['jenisKelamin'] ?? '',
           'alamatPengiriman': _address.text.trim(),
           'catatanUser': _note.text.trim(),
           'nomorAntrian': 0,

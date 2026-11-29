@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
-import '../../data/data.dart';
+import '../../models/medicine_model.dart';
 import '../../widgets/app_icon_button.dart';
 
 class MedicineDetailScreen extends StatelessWidget {
@@ -8,7 +9,14 @@ class MedicineDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final medicine = AppData.medicines[0];
+    final medicine =
+        ModalRoute.of(context)?.settings.arguments as MedicineModel?;
+    if (medicine == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Detail Obat')),
+        body: const Center(child: Text('Data obat tidak tersedia.')),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -43,7 +51,8 @@ class MedicineDetailScreen extends StatelessWidget {
             const SizedBox(height: 24),
             if (medicine.isCompound) _buildCompositionSection(medicine),
             if (medicine.isCompound) const SizedBox(height: 24),
-            if (medicine.sideEffects != null) _buildSideEffectsSection(medicine),
+            if (medicine.sideEffects != null)
+              _buildSideEffectsSection(medicine),
             if (medicine.sideEffects != null) const SizedBox(height: 24),
             _buildExpiryWarning(medicine),
           ],
@@ -85,10 +94,7 @@ class MedicineDetailScreen extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     medicine.dosage,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: AppTheme.textLight,
-                    ),
+                    style: TextStyle(fontSize: 16, color: AppTheme.textLight),
                   ),
                 ],
               ),
@@ -102,10 +108,7 @@ class MedicineDetailScreen extends StatelessWidget {
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
-      style: const TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
-      ),
+      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
     );
   }
 
@@ -149,19 +152,13 @@ class MedicineDetailScreen extends StatelessWidget {
           width: 140,
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 14,
-              color: AppTheme.textLight,
-            ),
+            style: TextStyle(fontSize: 14, color: AppTheme.textLight),
           ),
         ),
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
           ),
         ),
       ],
@@ -174,10 +171,7 @@ class MedicineDetailScreen extends StatelessWidget {
       children: [
         const Text(
           'Obat Racikan',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         Card(
@@ -188,21 +182,15 @@ class MedicineDetailScreen extends StatelessWidget {
               children: [
                 const Text(
                   'Komposisi:',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
-                ...medicine.composition!.map((item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(
-                    children: [
-                      const Text('• '),
-                      Text(item),
-                    ],
+                ...medicine.composition!.map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(children: [const Text('• '), Text(item)]),
                   ),
-                )),
+                ),
               ],
             ),
           ),
@@ -245,10 +233,7 @@ class MedicineDetailScreen extends StatelessWidget {
           Expanded(
             child: Text(
               'Perhatian: Obat akan kadaluwarsa pada ${medicine.expiryDate}',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.orange.shade900,
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.orange.shade900),
             ),
           ),
         ],

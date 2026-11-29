@@ -3,7 +3,7 @@
 FlutterFire sudah membuat konfigurasi Android, iOS, macOS, Web, dan Windows di `lib/firebase_options.dart`. `main.dart` memakai konfigurasi itu untuk platform yang sedang berjalan. Untuk memperbarui atau menambah platform, jalankan `flutterfire configure` dari root proyek dan commit file hasilnya.
 
 1. Di Firebase Console, aktifkan **Authentication → Sign-in method → Email/Password**. Daftarkan akun admin `wteam9277@gmail.com` melalui Firebase Console.
-2. Buat **Realtime Database** bila belum ada. Pilih **Locked mode**, lalu terapkan `database.rules.json` pada tab Rules. Jangan gunakan Test mode. Data disimpan di `/users`, `/admins`, `/medicines`, `/consultations`, `/uploaded_prescriptions`, dan `/daily_queue`.
+2. Buat **Realtime Database** bila belum ada. Pilih **Locked mode**, lalu terapkan `database.rules.json` pada tab Rules. Jangan gunakan Test mode. Data profil, obat, jadwal, dan catatan konsumsi tiap pengguna disimpan di bawah `/users/{uid}`; resep dan konsultasi memiliki `userId` agar pengguna hanya membaca miliknya, sementara admin dapat meninjau semua pengajuan. Data bersama ada di `/medicines`, `/consultations`, `/uploaded_prescriptions`, dan `/daily_queue`.
 3. Domain Firebase Web App sudah terdaftar melalui FlutterFire. Tambahkan domain Vercel yang dipakai ke **Authentication → Settings → Authorized domains**.
 4. Tidak perlu menambahkan Firebase Environment Variables di Vercel. Konfigurasi Firebase berasal dari `lib/firebase_options.dart` saat Flutter membangun web.
 5. Foto resep disimpan sebagai JPEG Base64 di RTDB (`uploaded_prescriptions/{id}/imageBase64`), maksimal 1 MB. Firebase Spark memberi kuota RTDB 1 GB penyimpanan dan 10 GB unduhan per bulan; pantau penggunaan kuota di Console.

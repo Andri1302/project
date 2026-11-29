@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/routes/app_routes.dart';
-import '../../data/data.dart';
 import '../../models/submission_model.dart';
 import '../../widgets/submission_card.dart';
 
@@ -15,11 +14,14 @@ class SubmissionDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // If passed via arguments in route, retrieve it; otherwise use default data
     final currentSubmission =
         submission ??
-        (ModalRoute.of(context)?.settings.arguments as SubmissionModel?) ??
-        AppData.submissions.first;
+        (ModalRoute.of(context)?.settings.arguments as SubmissionModel?);
+    if (currentSubmission == null) {
+      return const Scaffold(
+        body: Center(child: Text('Data pengajuan tidak tersedia.')),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -204,12 +206,12 @@ class SubmissionDetailScreen extends StatelessWidget {
           const SizedBox(height: 12),
           _buildInfoRow(
             'Dokter Pemeriksa',
-            sub.assignedDoctor ?? 'Dr. Budi Santoso',
+            sub.assignedDoctor ?? 'Belum ditentukan',
           ),
           const SizedBox(height: 12),
           _buildInfoRow(
             'Catatan Dokter',
-            sub.doctorNote ?? 'Resep aman, dapat diproses',
+            sub.doctorNote ?? 'Belum ada catatan dokter.',
           ),
         ],
       ),
@@ -429,40 +431,16 @@ class SubmissionDetailScreen extends StatelessWidget {
       );
     }
 
-    return SizedBox(
+    return Container(
       width: double.infinity,
-      height: 48,
-      child: ElevatedButton(
-        onPressed: () {
-          Navigator.pushNamed(
-            context,
-            AppRoutes.pharmacyCheckout,
-            arguments: sub,
-          );
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: _primaryPinkRed,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.shopping_bag_rounded, size: 18, color: Colors.white),
-            SizedBox(width: 8),
-            Text(
-              'Lanjut Beli Obat di Farmasi',
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
-          ],
-        ),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        'Status: ${sub.status} • Pembayaran: ${sub.paymentStatus}',
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
       ),
     );
   }

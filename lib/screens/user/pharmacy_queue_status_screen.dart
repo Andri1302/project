@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../core/routes/app_routes.dart';
 import '../../services/pharmacy_queue_service.dart';
@@ -9,7 +10,8 @@ class PharmacyQueueStatusScreen extends StatefulWidget {
   const PharmacyQueueStatusScreen({super.key});
 
   @override
-  State<PharmacyQueueStatusScreen> createState() => _PharmacyQueueStatusScreenState();
+  State<PharmacyQueueStatusScreen> createState() =>
+      _PharmacyQueueStatusScreenState();
 }
 
 class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
@@ -45,8 +47,21 @@ class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
 
   @override
   Widget build(BuildContext context) {
-    final activeQueue = _service.currentActiveQueue ?? _service.queueItems.first;
-    final isReady = activeQueue.status == 'Sudah Siap' || activeQueue.status == 'Siap Diambil';
+    final activeQueue = _service.currentActiveQueue;
+    if (activeQueue == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Status Antrian Farmasi')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('Belum ada antrian farmasi untuk akun ini.'),
+          ),
+        ),
+      );
+    }
+    final isReady =
+        activeQueue.status == 'Sudah Siap' ||
+        activeQueue.status == 'Siap Diambil';
     final isWaiting = activeQueue.status == 'Menunggu';
 
     return Scaffold(
@@ -139,7 +154,10 @@ class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
   }
 
   Widget _buildNotificationCard(
-      PharmacyQueueItem queue, bool isReady, bool isWaiting) {
+    PharmacyQueueItem queue,
+    bool isReady,
+    bool isWaiting,
+  ) {
     final statusColor = isReady
         ? AppTheme.statusGreen
         : (isWaiting ? AppTheme.statusYellow : AppTheme.primaryRed);
@@ -166,8 +184,8 @@ class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
                 isReady
                     ? Icons.check_circle_rounded
                     : (isWaiting
-                        ? Icons.hourglass_top_rounded
-                        : Icons.done_all_rounded),
+                          ? Icons.hourglass_top_rounded
+                          : Icons.done_all_rounded),
                 size: 42,
                 color: statusColor,
               ),
@@ -281,7 +299,10 @@ class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
   }
 
   Widget _buildTimelineProgress(
-      PharmacyQueueItem queue, bool isReady, bool isWaiting) {
+    PharmacyQueueItem queue,
+    bool isReady,
+    bool isWaiting,
+  ) {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -295,10 +316,7 @@ class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
           children: [
             const Text(
               'Alur Proses Farmasi',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 18),
             _buildTimelineItem(
@@ -384,17 +402,18 @@ class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
                 title,
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: isActive || isDone ? FontWeight.bold : FontWeight.w500,
-                  color: isActive || isDone ? const Color(0xFF1E293B) : Colors.grey.shade500,
+                  fontWeight: isActive || isDone
+                      ? FontWeight.bold
+                      : FontWeight.w500,
+                  color: isActive || isDone
+                      ? const Color(0xFF1E293B)
+                      : Colors.grey.shade500,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppTheme.textLight,
-                ),
+                style: TextStyle(fontSize: 12, color: AppTheme.textLight),
               ),
               const SizedBox(height: 12),
             ],
@@ -427,10 +446,7 @@ class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
                 const Expanded(
                   child: Text(
                     'Titik Pengambilan Obat',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                 ),
                 // Icon-only phone call action
@@ -459,18 +475,12 @@ class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
             const Divider(height: 20),
             Text(
               queue.pharmacyName,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 2),
             Text(
               queue.pharmacyAddress,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppTheme.textLight,
-              ),
+              style: TextStyle(fontSize: 12, color: AppTheme.textLight),
             ),
           ],
         ),
@@ -495,10 +505,7 @@ class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
               children: [
                 const Text(
                   'Rincian Obat Ditebus',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
                 Text(
                   '${queue.medicines.length} Item',
@@ -542,7 +549,10 @@ class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
   }
 
   Widget _buildBottomActionBar(
-      BuildContext context, PharmacyQueueItem queue, bool isReady) {
+    BuildContext context,
+    PharmacyQueueItem queue,
+    bool isReady,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: BoxDecoration(
@@ -567,7 +577,9 @@ class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: isReady ? AppTheme.statusGreen : const Color(0xFFB45309),
+                    color: isReady
+                        ? AppTheme.statusGreen
+                        : const Color(0xFFB45309),
                   ),
                 ),
                 Text(
@@ -585,7 +597,9 @@ class _PharmacyQueueStatusScreenState extends State<PharmacyQueueStatusScreen>
               child: AppButton(
                 text: 'Tampilkan Barcode / QR',
                 icon: Icons.qr_code_2_rounded,
-                backgroundColor: isReady ? AppTheme.statusGreen : AppTheme.primaryRed,
+                backgroundColor: isReady
+                    ? AppTheme.statusGreen
+                    : AppTheme.primaryRed,
                 onPressed: () {
                   Navigator.pushNamed(context, AppRoutes.pharmacyPickupQr);
                 },

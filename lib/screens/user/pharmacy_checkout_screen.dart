@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_database/firebase_database.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../core/routes/app_routes.dart';
-import '../../data/data.dart';
 import '../../models/submission_model.dart';
 import '../../models/pharmacy_model.dart';
 import '../../services/pharmacy_queue_service.dart';
-import '../../widgets/app_button.dart';
+import '../../services/firebase_service.dart';
 import '../../widgets/app_icon_button.dart';
 
 class PharmacyCheckoutScreen extends StatefulWidget {
@@ -22,38 +23,7 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
   late PharmacyModel _selectedPharmacy;
   bool _isProcessing = false;
 
-  final List<PharmacyMedicineItem> _medicines = const [
-    PharmacyMedicineItem(
-      name: 'Paracetamol',
-      dosage: '500 mg',
-      type: 'Tablet',
-      quantity: '10 Tablet',
-      rule: '3x1 Sehari (Sesudah Makan)',
-      price: 15000,
-    ),
-    PharmacyMedicineItem(
-      name: 'Amoxicillin',
-      dosage: '500 mg',
-      type: 'Kapsul',
-      quantity: '10 Kapsul',
-      rule: '3x1 Sehari (Sebelum Makan)',
-      price: 35000,
-    ),
-    PharmacyMedicineItem(
-      name: 'Vitamin C',
-      dosage: '500 mg',
-      type: 'Tablet',
-      quantity: '10 Tablet',
-      rule: '1x1 Sehari (Sesudah Makan)',
-      price: 25000,
-    ),
-  ];
-
-  final double _consultationFee = 0;
-  final double _serviceFee = 10000;
-
-  double get _subtotal => _medicines.fold(0, (sum, item) => sum + item.price);
-  double get _total => _subtotal + _consultationFee + _serviceFee;
+  final List<PharmacyMedicineItem> _medicines = const [];
 
   @override
   void initState() {
@@ -117,8 +87,8 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                             color: isSelected
                                 ? AppTheme.primaryRed
                                 : (isOutOfStock
-                                    ? Colors.grey.shade300
-                                    : Colors.grey.shade200),
+                                      ? Colors.grey.shade300
+                                      : Colors.grey.shade200),
                             width: isSelected ? 1.5 : 1,
                           ),
                         ),
@@ -201,8 +171,8 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                                   color: item.stockStatus == 'Stok Lengkap'
                                       ? Colors.green.shade50
                                       : (item.stockStatus == 'Stok Terbatas'
-                                          ? Colors.amber.shade50
-                                          : Colors.red.shade50),
+                                            ? Colors.amber.shade50
+                                            : Colors.red.shade50),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -213,8 +183,8 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                                     color: item.stockStatus == 'Stok Lengkap'
                                         ? Colors.green.shade700
                                         : (item.stockStatus == 'Stok Terbatas'
-                                            ? Colors.amber.shade800
-                                            : Colors.red.shade700),
+                                              ? Colors.amber.shade800
+                                              : Colors.red.shade700),
                                   ),
                                 ),
                               ),
@@ -233,17 +203,14 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
     );
   }
 
-  void _processPayment({required bool isSuccess, required String submissionId}) async {
+  Future<void> _processPayment({
+    required bool isSuccess,
+    required SubmissionModel submission,
+  }) async {
     setState(() => _isProcessing = true);
     await Future.delayed(const Duration(milliseconds: 700));
 
     if (!isSuccess) {
-      _pharmacyService.processSubmissionPayment(
-        submissionId: submissionId,
-        isSuccess: false,
-        paymentMethod: _selectedPaymentMethod,
-      );
-
       if (mounted) {
         setState(() => _isProcessing = false);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -260,45 +227,51 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
       return;
     }
 
-    // Success flow:
-    _pharmacyService.processSubmissionPayment(
-      submissionId: submissionId,
-      isSuccess: true,
-      paymentMethod: _selectedPaymentMethod,
-    );
-
-    // Create queue order in service
-    _pharmacyService.createOrder(
-      patientName: AppData.currentUser.name,
-      patientPhone: AppData.currentUser.phone,
-      pharmacyName: _selectedPharmacy.name,
-      pharmacyAddress: '${_selectedPharmacy.address} (${_selectedPharmacy.distance})',
-      medicines: _medicines,
-      paymentMethod: _selectedPaymentMethod,
-      totalAmount: _total,
-      submissionId: submissionId,
-    );
+    try {
+      await FirebaseService.database
+          .ref('uploaded_prescriptions/${submission.id}')
+          .update({
+            'statusPembayaran': 'menunggu_verifikasi',
+            'metodePembayaran': _selectedPaymentMethod,
+            'paymentSubmittedAt': ServerValue.timestamp,
+            'pharmacyId': _selectedPharmacy.id,
+            'pharmacyName': _selectedPharmacy.name,
+            'pharmacyAddress': _selectedPharmacy.address,
+          });
+    } catch (error) {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menyimpan pembayaran: $error')),
+        );
+      }
+      return;
+    }
 
     if (mounted) {
       setState(() => _isProcessing = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Pembayaran berhasil (Simulasi)! Resep Anda sedang menunggu persetujuan admin.',
+            'Pembayaran simulasi tersimpan. Menunggu verifikasi admin.',
           ),
           backgroundColor: AppTheme.statusGreen,
           duration: Duration(seconds: 3),
           behavior: SnackBarBehavior.floating,
         ),
       );
-      Navigator.pushReplacementNamed(context, AppRoutes.pharmacyQueueStatus);
+      Navigator.pushReplacementNamed(context, AppRoutes.submissionHistory);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final sub = (ModalRoute.of(context)?.settings.arguments as SubmissionModel?) ??
-        _pharmacyService.submissions.first;
+    final sub = ModalRoute.of(context)?.settings.arguments as SubmissionModel?;
+    if (sub == null) {
+      return const Scaffold(
+        body: Center(child: Text('Pengajuan resep tidak ditemukan.')),
+      );
+    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -335,7 +308,11 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.science_rounded, color: Colors.amber.shade900, size: 20),
+                  Icon(
+                    Icons.science_rounded,
+                    color: Colors.amber.shade900,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -369,11 +346,11 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
             const SizedBox(height: 14),
 
             // Price Summary
-            _buildPriceSummary(),
+            _buildPriceSummary(sub.totalAmount),
             const SizedBox(height: 20),
 
             // Two Simulation Action Buttons: Success & Fail
-            _buildSimulationButtonsRow(sub.id),
+            _buildSimulationButtonsRow(sub),
             const SizedBox(height: 24),
           ],
         ),
@@ -418,10 +395,7 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                 ),
                 Text(
                   'Pasien: ${sub.userName} • Tgl: ${sub.submissionDate}',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
                 ),
               ],
             ),
@@ -480,10 +454,7 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                 const Expanded(
                   child: Text(
                     'Lokasi Apotek Pengambilan',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                 ),
                 TextButton.icon(
@@ -585,14 +556,14 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                 const Expanded(
                   child: Text(
                     'Daftar Obat Resep',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.grey.shade100,
                     borderRadius: BorderRadius.circular(12),
@@ -609,55 +580,62 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
               ],
             ),
             const Divider(height: 20),
-            ..._medicines.map((m) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primaryRed.withOpacity(0.08),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.medication_rounded,
-                          size: 18,
-                          color: AppTheme.primaryRed,
-                        ),
+            if (_medicines.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text('Rincian obat menunggu admin memproses resep.'),
+              ),
+            ..._medicines.map(
+              (m) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryRed.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${m.name} ${m.dosage}',
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                              ),
+                      child: const Icon(
+                        Icons.medication_rounded,
+                        size: 18,
+                        color: AppTheme.primaryRed,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${m.name} ${m.dosage}',
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
                             ),
-                            Text(
-                              '${m.quantity} • ${m.rule}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: AppTheme.textLight,
-                              ),
+                          ),
+                          Text(
+                            '${m.quantity} • ${m.rule}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: AppTheme.textLight,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        'Rp ${m.price.toStringAsFixed(0)}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textDark,
-                        ),
+                    ),
+                    Text(
+                      'Rp ${m.price.toStringAsFixed(0)}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textDark,
                       ),
-                    ],
-                  ),
-                )),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -666,9 +644,21 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
 
   Widget _buildPaymentMethodSection() {
     final methods = [
-      {'name': 'QRIS', 'icon': Icons.qr_code_scanner_rounded, 'subtitle': 'BCA, Mandiri, GoPay, OVO, ShopeePay'},
-      {'name': 'Virtual Account BCA', 'icon': Icons.account_balance_rounded, 'subtitle': 'Transfer otomatis diverifikasi'},
-      {'name': 'GoPay / e-Wallet', 'icon': Icons.wallet_rounded, 'subtitle': 'Koneksi instan satu klik'},
+      {
+        'name': 'QRIS',
+        'icon': Icons.qr_code_scanner_rounded,
+        'subtitle': 'BCA, Mandiri, GoPay, OVO, ShopeePay',
+      },
+      {
+        'name': 'Virtual Account BCA',
+        'icon': Icons.account_balance_rounded,
+        'subtitle': 'Transfer otomatis diverifikasi',
+      },
+      {
+        'name': 'GoPay / e-Wallet',
+        'icon': Icons.wallet_rounded,
+        'subtitle': 'Koneksi instan satu klik',
+      },
     ];
 
     return Card(
@@ -699,10 +689,7 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                 const SizedBox(width: 12),
                 const Text(
                   'Metode Pembayaran',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -718,12 +705,19 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
                   margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
-                    color: isSelected ? AppTheme.primaryRed.withOpacity(0.06) : Colors.transparent,
+                    color: isSelected
+                        ? AppTheme.primaryRed.withOpacity(0.06)
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: isSelected ? AppTheme.primaryRed : Colors.grey.shade200,
+                      color: isSelected
+                          ? AppTheme.primaryRed
+                          : Colors.grey.shade200,
                       width: isSelected ? 1.5 : 1,
                     ),
                   ),
@@ -731,7 +725,9 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                     children: [
                       Icon(
                         method['icon'] as IconData,
-                        color: isSelected ? AppTheme.primaryRed : Colors.grey.shade600,
+                        color: isSelected
+                            ? AppTheme.primaryRed
+                            : Colors.grey.shade600,
                         size: 22,
                       ),
                       const SizedBox(width: 12),
@@ -743,8 +739,12 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                               method['name'] as String,
                               style: TextStyle(
                                 fontSize: 13,
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                color: isSelected ? AppTheme.primaryRed : AppTheme.textDark,
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? AppTheme.primaryRed
+                                    : AppTheme.textDark,
                               ),
                             ),
                             Text(
@@ -758,8 +758,12 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                         ),
                       ),
                       Icon(
-                        isSelected ? Icons.check_circle_rounded : Icons.radio_button_off_rounded,
-                        color: isSelected ? AppTheme.primaryRed : Colors.grey.shade400,
+                        isSelected
+                            ? Icons.check_circle_rounded
+                            : Icons.radio_button_off_rounded,
+                        color: isSelected
+                            ? AppTheme.primaryRed
+                            : Colors.grey.shade400,
                         size: 20,
                       ),
                     ],
@@ -773,7 +777,7 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
     );
   }
 
-  Widget _buildPriceSummary() {
+  Widget _buildPriceSummary(double totalAmount) {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -787,30 +791,23 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
           children: [
             const Text(
               'Rincian Biaya Pembayaran',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
-            _buildCostRow('Subtotal Obat (${_medicines.length} Item)', 'Rp ${_subtotal.toStringAsFixed(0)}'),
-            const SizedBox(height: 8),
-            _buildCostRow('Konsultasi Dokter', 'Gratis / Ditanggung', isDiscount: true),
-            const SizedBox(height: 8),
-            _buildCostRow('Biaya Layanan & Peracikan Farmasi', 'Rp ${_serviceFee.toStringAsFixed(0)}'),
+            _buildCostRow(
+              'Tagihan dari admin',
+              'Rp ${totalAmount.toStringAsFixed(0)}',
+            ),
             const Divider(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
                   'Total Tagihan',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  'Rp ${_total.toStringAsFixed(0)}',
+                  'Rp ${totalAmount.toStringAsFixed(0)}',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -831,10 +828,7 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(
-            fontSize: 13,
-            color: Colors.grey.shade600,
-          ),
+          style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
         ),
         Text(
           value,
@@ -848,7 +842,7 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
     );
   }
 
-  Widget _buildSimulationButtonsRow(String submissionId) {
+  Widget _buildSimulationButtonsRow(SubmissionModel submission) {
     return Column(
       children: [
         // Success Button
@@ -858,7 +852,8 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
           child: ElevatedButton(
             onPressed: _isProcessing
                 ? null
-                : () => _processPayment(isSuccess: true, submissionId: submissionId),
+                : () =>
+                      _processPayment(isSuccess: true, submission: submission),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryRed,
               foregroundColor: Colors.white,
@@ -879,10 +874,14 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                 : const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.check_circle_rounded, size: 18, color: Colors.white),
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
                       SizedBox(width: 8),
                       Text(
-                        'Simulasi Bayar Berhasil (Rp 85.000)',
+                        'Simulasi Bayar Berhasil',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -902,7 +901,8 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
           child: OutlinedButton(
             onPressed: _isProcessing
                 ? null
-                : () => _processPayment(isSuccess: false, submissionId: submissionId),
+                : () =>
+                      _processPayment(isSuccess: false, submission: submission),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppTheme.statusRed,
               side: const BorderSide(color: AppTheme.statusRed, width: 1.2),
@@ -913,7 +913,11 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
             child: const Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.highlight_off_rounded, size: 18, color: AppTheme.statusRed),
+                Icon(
+                  Icons.highlight_off_rounded,
+                  size: 18,
+                  color: AppTheme.statusRed,
+                ),
                 SizedBox(width: 8),
                 Text(
                   'Uji Simulasi Bayar Gagal',

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../core/routes/app_routes.dart';
-import '../../data/data.dart';
+import '../../models/user_model.dart';
+import '../../services/firebase_service.dart';
 import '../../widgets/app_icon_button.dart';
 
 class AdminProfileScreen extends StatelessWidget {
@@ -9,7 +11,16 @@ class AdminProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final admin = AppData.adminUser;
+    final user = FirebaseService.auth.currentUser!;
+    final admin = UserModel(
+      id: user.uid,
+      name: user.displayName ?? 'Admin',
+      email: user.email ?? '',
+      phone: '',
+      dateOfBirth: '',
+      gender: '',
+      role: 'admin',
+    );
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -63,7 +74,8 @@ class AdminProfileScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        onPressed: () {
+        onPressed: () async {
+          await FirebaseService.auth.signOut();
           Navigator.pushNamedAndRemoveUntil(
             context,
             AppRoutes.login,
@@ -136,7 +148,10 @@ class AdminProfileScreen extends StatelessWidget {
             _buildInfoRow('Nama Lengkap', admin.name),
             _buildInfoRow('Email Resmi', admin.email),
             _buildInfoRow('Nomor Kontak', admin.phone),
-            _buildInfoRow('Hak Akses', 'Super Admin / Pengelola Resep & Farmasi'),
+            _buildInfoRow(
+              'Hak Akses',
+              'Super Admin / Pengelola Resep & Farmasi',
+            ),
           ],
         ),
       ),
@@ -153,10 +168,7 @@ class AdminProfileScreen extends StatelessWidget {
             width: 120,
             child: Text(
               label,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppTheme.textLight,
-              ),
+              style: TextStyle(fontSize: 13, color: AppTheme.textLight),
             ),
           ),
           Expanded(

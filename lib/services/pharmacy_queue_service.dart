@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'firebase_service.dart';
 import '../models/submission_model.dart';
 import '../models/pharmacy_model.dart';
 import '../models/notification_model.dart';
-import '../models/medicine_model.dart';
-import '../data/data.dart';
 
 class PharmacyMedicineItem {
   final String? resepId;
@@ -54,17 +53,18 @@ class PharmacyMedicineItem {
        isRacikan = isRacikan ?? (type == 'Racikan'),
        dosis = dosis ?? dosage ?? '',
        jumlah = jumlah ?? quantity ?? '10 Tablet',
-       frekuensiPerHari = frekuensiPerHari ?? 3,
-       jamMinum = jamMinum ?? const ['07:00', '13:00', '19:00'],
-       tanggalMulai = tanggalMulai ?? '2026-10-29',
-       tanggalSelesai = tanggalSelesai ?? '2026-11-05',
-       tanggalKadaluwarsa = tanggalKadaluwarsa ?? '2028-12-31',
+       frekuensiPerHari = frekuensiPerHari ?? 0,
+       jamMinum = jamMinum ?? const [],
+       tanggalMulai = tanggalMulai ?? '',
+       tanggalSelesai = tanggalSelesai ?? '',
+       tanggalKadaluwarsa = tanggalKadaluwarsa ?? '',
        detail = detail ?? rule ?? '',
        harga = harga ?? price ?? 0.0;
 }
 
 class PharmacyQueueItem {
   final String id;
+  final String userId;
   final String queueNumber;
   final String submissionId;
   final String patientName;
@@ -89,6 +89,7 @@ class PharmacyQueueItem {
 
   PharmacyQueueItem({
     required this.id,
+    this.userId = '',
     required this.queueNumber,
     required this.submissionId,
     required this.patientName,
@@ -119,6 +120,7 @@ class PharmacyQueueItem {
   }) {
     return PharmacyQueueItem(
       id: id,
+      userId: userId,
       queueNumber: queueNumber,
       submissionId: submissionId,
       patientName: patientName,
@@ -152,99 +154,7 @@ class PharmacyQueueService extends ChangeNotifier {
   factory PharmacyQueueService() => _instance;
 
   PharmacyQueueService._internal() {
-    _initSampleData();
-  }
-
-  // --- STATE LISTS ---
-  final List<PharmacyQueueItem> _queueItems = [];
-  final List<SubmissionModel> _submissions = [];
-  final List<PharmacyModel> _pharmacies = [];
-  final List<NotificationItem> _notifications = [];
-  bool _isMedicineScheduleActivated = false;
-
-  // --- GETTERS ---
-  List<PharmacyQueueItem> get queueItems => List.unmodifiable(_queueItems);
-  List<SubmissionModel> get submissions => List.unmodifiable(_submissions);
-  List<PharmacyModel> get pharmacies => List.unmodifiable(_pharmacies);
-  List<NotificationItem> get notifications => List.unmodifiable(_notifications);
-  bool get isMedicineScheduleActivated => _isMedicineScheduleActivated;
-
-  SubmissionModel? getSubmissionById(String id) {
-    for (final submission in _submissions) {
-      if (submission.id == id) return submission;
-    }
-    return null;
-  }
-
-  PharmacyQueueItem? get currentActiveQueue {
-    if (_queueItems.isEmpty) return null;
-    return _queueItems.first;
-  }
-
-  void _initSampleData() {
-    // 1. Initial Submissions
-    _submissions.addAll([
-      SubmissionModel(
-        id: 'MT-001',
-        userId: 'user001',
-        userName: 'Epsilona Katiga Capricorna',
-        userEmail: 'epsilona@example.com',
-        userPhone: '081234567890',
-        userDateOfBirth: '1995-05-15',
-        userGender: 'Perempuan',
-        prescriptionUrl: 'sample_prescription.jpg',
-        consultationUrl: 'sample_consultation.jpg',
-        status: 'Menunggu Validasi Admin',
-        submissionDate: '2026-10-07',
-        paymentStatus: 'Lunas',
-        totalAmount: 85000,
-        fileName: 'resep_dr_budi_santoso.pdf',
-        fileSize: '1.8 MB',
-      ),
-      SubmissionModel(
-        id: 'MT-002',
-        userId: 'user001',
-        userName: 'Epsilona Katiga Capricorna',
-        userEmail: 'epsilona@example.com',
-        userPhone: '081234567890',
-        userDateOfBirth: '1995-05-15',
-        userGender: 'Perempuan',
-        prescriptionUrl: 'sample_prescription2.jpg',
-        consultationUrl: null,
-        status: 'Aman',
-        submissionDate: '2026-09-25',
-        assignedDoctor: 'Dr. Budi Santoso',
-        doctorNote: 'Resep aman, dapat diproses',
-        paymentStatus: 'Lunas',
-        totalAmount: 85000,
-        queueId: 'PHA-2026-0042',
-        fileName: 'resep_kontrol_rutin.jpg',
-        fileSize: '2.4 MB',
-      ),
-      SubmissionModel(
-        id: 'MT-003',
-        userId: 'user002',
-        userName: 'John Doe',
-        userEmail: 'john@example.com',
-        userPhone: '081234567891',
-        userDateOfBirth: '1990-08-20',
-        userGender: 'Laki-laki',
-        prescriptionUrl: 'sample_prescription3.jpg',
-        consultationUrl: 'sample_consultation3.jpg',
-        status: 'Perlu Revisi',
-        submissionDate: '2026-09-20',
-        assignedDoctor: 'Dr. Budi Santoso',
-        doctorNote: 'Mohon lengkapi bukti konsultasi',
-        paymentStatus: 'Lunas',
-        rejectionReason: 'Dosis perlu dikonfirmasi ulang dengan dokter',
-        refundStatus: 'Pengembalian Dana Diproses',
-        totalAmount: 55000,
-        fileName: 'resep_spesialis.pdf',
-        fileSize: '3.1 MB',
-      ),
-    ]);
-
-    // 2. Initial Pharmacies
+    // Shared pharmacy choices are catalog data, not patient records.
     _pharmacies.addAll(const [
       PharmacyModel(
         id: 'pha_01',
@@ -291,152 +201,46 @@ class PharmacyQueueService extends ChangeNotifier {
         phone: '031-8712390',
       ),
     ]);
+  }
 
-    // 3. Initial Queue Items
-    _queueItems.addAll([
-      PharmacyQueueItem(
-        id: 'PHA-2026-0042',
-        queueNumber: 'A-042',
-        submissionId: 'MT-002',
-        patientName: 'Epsilona Katiga Capricorna',
-        patientPhone: '0812-3456-7890',
-        doctorName: 'Dr. Budi Santoso, Sp.PD',
-        pharmacyName: 'Apotek Kimia Farma Diponegoro',
-        pharmacyAddress: 'Jl. Diponegoro No. 45, Surabaya (850 m)',
-        medicines: const [
-          PharmacyMedicineItem(
-            name: 'Paracetamol',
-            dosage: '500 mg',
-            type: 'Tablet',
-            quantity: '10 Tablet',
-            rule: '3x1 Sehari (Sesudah Makan)',
-            price: 15000,
-          ),
-          PharmacyMedicineItem(
-            name: 'Amoxicillin',
-            dosage: '500 mg',
-            type: 'Kapsul',
-            quantity: '10 Kapsul',
-            rule: '3x1 Sehari (Sebelum Makan)',
-            price: 35000,
-          ),
-          PharmacyMedicineItem(
-            name: 'Vitamin C',
-            dosage: '500 mg',
-            type: 'Tablet',
-            quantity: '10 Tablet',
-            rule: '1x1 Sehari (Sesudah Makan)',
-            price: 25000,
-          ),
-        ],
-        consultationFee: 0,
-        serviceFee: 10000,
-        totalAmount: 85000,
-        paymentMethod: 'QRIS',
-        paymentStatus: 'Lunas',
-        invoiceNumber: 'INV/PHA/20261027/0042',
-        paymentTime: '27 Okt 2026, 19:15 WIB',
-        status: 'Menunggu',
-        pickupToken: 'TKN-8F92A1',
-        barcodeData: 'MT-TKN-8F92A1',
-        qrData: 'https://meditrack.id/verify/TKN-8F92A1',
-        createdAt: DateTime.now().subtract(const Duration(minutes: 12)),
-      ),
-      PharmacyQueueItem(
-        id: 'PHA-2026-0041',
-        queueNumber: 'A-041',
-        submissionId: 'MT-003',
-        patientName: 'John Doe',
-        patientPhone: '0812-3456-7891',
-        doctorName: 'Dr. Budi Santoso, Sp.PD',
-        pharmacyName: 'Apotek Kimia Farma Diponegoro',
-        pharmacyAddress: 'Jl. Diponegoro No. 45, Surabaya (850 m)',
-        medicines: const [
-          PharmacyMedicineItem(
-            name: 'Obat Batuk Racikan',
-            dosage: '1 sendok makan',
-            type: 'Racikan',
-            quantity: '1 Botol (100 ml)',
-            rule: '3x1 Sehari (Sesudah Makan)',
-            price: 45000,
-          ),
-        ],
-        consultationFee: 0,
-        serviceFee: 10000,
-        totalAmount: 55000,
-        paymentMethod: 'Virtual Account BCA',
-        paymentStatus: 'Lunas',
-        invoiceNumber: 'INV/PHA/20261027/0041',
-        paymentTime: '27 Okt 2026, 18:45 WIB',
-        status: 'Sudah Siap',
-        pickupToken: 'TKN-41B9C2',
-        barcodeData: 'MT-TKN-41B9C2',
-        qrData: 'https://meditrack.id/verify/TKN-41B9C2',
-        createdAt: DateTime.now().subtract(const Duration(minutes: 35)),
-      ),
-      PharmacyQueueItem(
-        id: 'PHA-2026-0040',
-        queueNumber: 'A-040',
-        submissionId: 'MT-001',
-        patientName: 'Siti Aminah',
-        patientPhone: '0813-9876-5432',
-        doctorName: 'Dr. Sarah Amalia, Sp.A',
-        pharmacyName: 'Apotek Kimia Farma Diponegoro',
-        pharmacyAddress: 'Jl. Diponegoro No. 45, Surabaya (850 m)',
-        medicines: const [
-          PharmacyMedicineItem(
-            name: 'Cefixime 100 mg',
-            dosage: '100 mg',
-            type: 'Kapsul',
-            quantity: '10 Kapsul',
-            rule: '2x1 Sehari (Sesudah Makan)',
-            price: 60000,
-          ),
-        ],
-        consultationFee: 0,
-        serviceFee: 10000,
-        totalAmount: 70000,
-        paymentMethod: 'GoPay',
-        paymentStatus: 'Lunas',
-        invoiceNumber: 'INV/PHA/20261027/0040',
-        paymentTime: '27 Okt 2026, 18:00 WIB',
-        status: 'Sudah Diambil',
-        pickupToken: 'TKN-40A7D3',
-        barcodeData: 'MT-TKN-40A7D3',
-        qrData: 'https://meditrack.id/verify/TKN-40A7D3',
-        createdAt: DateTime.now().subtract(const Duration(minutes: 80)),
-        pickedUpAt: DateTime.now().subtract(const Duration(minutes: 20)),
-      ),
-    ]);
+  // --- STATE LISTS ---
+  final List<PharmacyQueueItem> _queueItems = [];
+  final List<SubmissionModel> _submissions = [];
+  final List<PharmacyModel> _pharmacies = [];
+  final List<NotificationItem> _notifications = [];
+  final Map<String, bool> _medicineScheduleActivated = {};
 
-    // 4. Initial Notifications
-    _notifications.addAll([
-      NotificationItem(
-        id: 'notif_01',
-        recipientRole: 'user',
-        title: 'Konsultasi Dokter Selesai',
-        message: 'Dr. Budi Santoso telah menyelesaikan validasi resep Anda. Siap ditebus di apotek.',
-        timestamp: DateTime.now().subtract(const Duration(minutes: 15)),
-        submissionId: 'MT-001',
-        type: 'submission',
-      ),
-      NotificationItem(
-        id: 'notif_02',
-        recipientRole: 'user',
-        title: 'Antrian Farmasi Dibuat',
-        message: 'Nomor antrian A-042 telah diterbitkan di Apotek Kimia Farma Diponegoro.',
-        timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
-        type: 'queue',
-      ),
-      NotificationItem(
-        id: 'notif_03',
-        recipientRole: 'admin',
-        title: 'Pengajuan Resep Baru #MT-001',
-        message: 'Pasien Epsilona telah mengajukan resep baru dan menyelesaikan pembayaran.',
-        timestamp: DateTime.now().subtract(const Duration(minutes: 25)),
-        type: 'submission',
-      ),
-    ]);
+  // --- GETTERS ---
+  List<PharmacyQueueItem> get queueItems => List.unmodifiable(
+    FirebaseService.isAdmin
+        ? _queueItems
+        : _queueItems.where(
+            (item) => item.userId == FirebaseService.auth.currentUser?.uid,
+          ),
+  );
+  List<SubmissionModel> get submissions => List.unmodifiable(
+    FirebaseService.isAdmin
+        ? _submissions
+        : _submissions.where(
+            (item) => item.userId == FirebaseService.auth.currentUser?.uid,
+          ),
+  );
+  List<PharmacyModel> get pharmacies => List.unmodifiable(_pharmacies);
+  List<NotificationItem> get notifications => List.unmodifiable(_notifications);
+  bool get isMedicineScheduleActivated =>
+      _medicineScheduleActivated[FirebaseService.auth.currentUser?.uid] ??
+      false;
+
+  SubmissionModel? getSubmissionById(String id) {
+    for (final submission in _submissions) {
+      if (submission.id == id) return submission;
+    }
+    return null;
+  }
+
+  PharmacyQueueItem? get currentActiveQueue {
+    if (queueItems.isEmpty) return null;
+    return queueItems.first;
   }
 
   // --- SUBMISSION ACTIONS ---
@@ -448,15 +252,15 @@ class PharmacyQueueService extends ChangeNotifier {
     final newId = 'MT-00${_submissions.length + 1}';
     final newSubmission = SubmissionModel(
       id: newId,
-      userId: 'user001',
+      userId: FirebaseService.auth.currentUser?.uid ?? '',
       userName: patientName,
-      userEmail: 'epsilona@example.com',
-      userPhone: '081234567890',
-      userDateOfBirth: '1995-05-15',
-      userGender: 'Perempuan',
+      userEmail: FirebaseService.auth.currentUser?.email ?? '',
+      userPhone: '',
+      userDateOfBirth: '',
+      userGender: '',
       prescriptionUrl: fileName,
       status: 'Menunggu Pembayaran',
-      submissionDate: '2026-10-28',
+      submissionDate: DateTime.now().toIso8601String(),
       paymentStatus: 'Menunggu Pembayaran',
       fileName: fileName,
       fileSize: fileSize,
@@ -569,81 +373,9 @@ class PharmacyQueueService extends ChangeNotifier {
   }
 
   // --- QUEUE & BARCODE TOKEN ACTIONS ---
-  void savePrescriptionMedicineSchema({
-    required String resepId,
-    required String userId,
-    required List<PharmacyMedicineItem> medicines,
-  }) {
-    for (int i = 0; i < _queueItems.length; i++) {
-      if (_queueItems[i].submissionId == resepId) {
-        _queueItems[i] = PharmacyQueueItem(
-          id: _queueItems[i].id,
-          queueNumber: _queueItems[i].queueNumber,
-          submissionId: _queueItems[i].submissionId,
-          patientName: _queueItems[i].patientName,
-          patientPhone: _queueItems[i].patientPhone,
-          doctorName: _queueItems[i].doctorName,
-          pharmacyName: _queueItems[i].pharmacyName,
-          pharmacyAddress: _queueItems[i].pharmacyAddress,
-          medicines: medicines,
-          consultationFee: _queueItems[i].consultationFee,
-          serviceFee: _queueItems[i].serviceFee,
-          totalAmount: _queueItems[i].totalAmount,
-          paymentMethod: _queueItems[i].paymentMethod,
-          paymentStatus: _queueItems[i].paymentStatus,
-          invoiceNumber: _queueItems[i].invoiceNumber,
-          paymentTime: _queueItems[i].paymentTime,
-          status: _queueItems[i].status,
-          barcodeData: _queueItems[i].barcodeData,
-          qrData: _queueItems[i].qrData,
-          pickupToken: _queueItems[i].pickupToken,
-          createdAt: _queueItems[i].createdAt,
-          pickedUpAt: _queueItems[i].pickedUpAt,
-        );
-      }
-    }
-
-    for (final med in medicines) {
-      final existingIndex = AppData.medicines.indexWhere(
-        (m) => m.namaObat.toLowerCase() == med.namaObat.toLowerCase(),
-      );
-      final newModel = MedicineModel(
-        resepId: resepId,
-        userId: userId,
-        namaObat: med.namaObat,
-        isRacikan: med.isRacikan,
-        dosis: med.dosis,
-        jumlah: med.jumlah,
-        frekuensiPerHari: med.frekuensiPerHari,
-        jamMinum: med.jamMinum,
-        tanggalMulai: med.tanggalMulai,
-        tanggalSelesai: med.tanggalSelesai,
-        tanggalKadaluwarsa: med.tanggalKadaluwarsa,
-        detail: med.detail,
-        harga: med.harga,
-      );
-      if (existingIndex != -1) {
-        AppData.medicines[existingIndex] = newModel;
-      } else {
-        AppData.medicines.add(newModel);
-      }
-    }
-
-    addNotification(
-      recipientRole: 'user',
-      title: 'Skema Obat Disiapkan Farmasi',
-      message:
-          'Admin telah menginput jadwal dan skema aturan konsumsi untuk Resep #$resepId.',
-      type: 'medicine',
-    );
-
-    notifyListeners();
-  }
-
   void updateQueueStatus(String id, String newStatus) {
     final index = _queueItems.indexWhere((item) => item.id == id);
     if (index != -1) {
-      final oldStatus = _queueItems[index].status;
       _queueItems[index].status = newStatus;
       if (newStatus == 'Sudah Diambil' || newStatus == 'Selesai') {
         _queueItems[index].pickedUpAt = DateTime.now();
@@ -662,24 +394,26 @@ class PharmacyQueueService extends ChangeNotifier {
   }
 
   void _activateMedicineRemindersForQueue(PharmacyQueueItem queue) {
-    _isMedicineScheduleActivated = true;
+    _medicineScheduleActivated[queue.userId] = true;
     addNotification(
       recipientRole: 'user',
       title: 'Pengingat Minum Obat Aktif',
-      message: 'Pengambilan obat terkonfirmasi. Jadwal pengingat minum obat Anda untuk Paracetamol, Amoxicillin, dan Vitamin C telah aktif.',
+      message: 'Pengambilan obat terkonfirmasi. Jadwal pengingat minum obat Anda telah aktif.',
       type: 'medicine',
     );
   }
 
   void toggleActiveUserStatus() {
-    if (_queueItems.isNotEmpty) {
-      if (_queueItems[0].status == 'Menunggu') {
-        _queueItems[0].status = 'Sudah Siap';
-      } else if (_queueItems[0].status == 'Sudah Siap') {
-        _queueItems[0].status = 'Sudah Diambil';
-        _activateMedicineRemindersForQueue(_queueItems[0]);
+    final ownQueue = queueItems;
+    if (ownQueue.isNotEmpty) {
+      final queue = ownQueue.first;
+      if (queue.status == 'Menunggu') {
+        queue.status = 'Sudah Siap';
+      } else if (queue.status == 'Sudah Siap') {
+        queue.status = 'Sudah Diambil';
+        _activateMedicineRemindersForQueue(queue);
       } else {
-        _queueItems[0].status = 'Menunggu';
+        queue.status = 'Menunggu';
       }
       notifyListeners();
     }
@@ -693,7 +427,7 @@ class PharmacyQueueService extends ChangeNotifier {
     required List<PharmacyMedicineItem> medicines,
     required String paymentMethod,
     required double totalAmount,
-    String submissionId = 'MT-002',
+    String submissionId = '',
   }) {
     final count = _queueItems.length + 43;
     final newId = 'PHA-2026-00$count';
@@ -703,11 +437,12 @@ class PharmacyQueueService extends ChangeNotifier {
 
     final newItem = PharmacyQueueItem(
       id: newId,
+      userId: FirebaseService.auth.currentUser?.uid ?? '',
       queueNumber: newQueueNum,
       submissionId: submissionId,
       patientName: patientName,
       patientPhone: patientPhone,
-      doctorName: 'Dr. Budi Santoso, Sp.PD',
+      doctorName: '',
       pharmacyName: pharmacyName,
       pharmacyAddress: pharmacyAddress,
       medicines: medicines,
@@ -814,6 +549,9 @@ class PharmacyQueueService extends ChangeNotifier {
     final newNotif = NotificationItem(
       id: 'notif_${DateTime.now().millisecondsSinceEpoch}',
       recipientRole: recipientRole,
+      recipientId: recipientRole == 'user'
+          ? FirebaseService.auth.currentUser?.uid
+          : null,
       title: title,
       message: message,
       timestamp: DateTime.now(),
@@ -825,7 +563,10 @@ class PharmacyQueueService extends ChangeNotifier {
   }
 
   List<NotificationItem> getUserNotifications() {
-    return _notifications.where((n) => n.recipientRole == 'user').toList();
+    final uid = FirebaseService.auth.currentUser?.uid;
+    return _notifications
+        .where((n) => n.recipientRole == 'user' && n.recipientId == uid)
+        .toList();
   }
 
   List<NotificationItem> getAdminNotifications() {
@@ -833,9 +574,7 @@ class PharmacyQueueService extends ChangeNotifier {
   }
 
   int getUserUnreadCount() {
-    return _notifications
-        .where((n) => n.recipientRole == 'user' && !n.isRead)
-        .length;
+    return getUserNotifications().where((n) => !n.isRead).length;
   }
 
   int getAdminUnreadCount() {
@@ -845,10 +584,11 @@ class PharmacyQueueService extends ChangeNotifier {
   }
 
   void markAllAsRead(String role) {
-    for (var n in _notifications) {
-      if (n.recipientRole == role) {
-        n.isRead = true;
-      }
+    final list = role == 'admin'
+        ? getAdminNotifications()
+        : getUserNotifications();
+    for (final n in list) {
+      n.isRead = true;
     }
     notifyListeners();
   }

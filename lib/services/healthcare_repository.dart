@@ -10,6 +10,30 @@ class HealthcareRepository {
 
   Stream<DatabaseEvent> watch(String path) => db.child(path).onValue;
 
+  Stream<DatabaseEvent> watchUserMedicines(String userId) =>
+      db.child('users/$userId/medicines').onValue;
+
+  Future<void> saveUserMedicines({
+    required String userId,
+    required String prescriptionId,
+    required List<Map<String, dynamic>> medicines,
+  }) async {
+    final ref = db.child('users/$userId/medicines');
+    final updates = <String, Object?>{};
+    for (final medicine in medicines) {
+      final id = ref.push().key!;
+      updates[id] = {
+        ...medicine,
+        'medicineId': id,
+        'resepId': prescriptionId,
+        'userId': userId,
+        'isActive': true,
+        'createdAt': ServerValue.timestamp,
+      };
+    }
+    if (updates.isNotEmpty) await ref.update(updates);
+  }
+
   Future<int> _nextDailyQueue() async {
     final now = DateTime.now();
     final key =

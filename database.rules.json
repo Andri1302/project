@@ -58,6 +58,18 @@
         },
         "buktiPembayaranUrl": {
           ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.parent().child('statusPembayaran').val() === 'belum_bayar'))"
+        },
+        "paymentSubmittedAt": {
+          ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.parent().child('statusPembayaran').val() === 'belum_bayar'))"
+        },
+        "pharmacyId": {
+          ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.parent().child('statusPembayaran').val() === 'belum_bayar'))"
+        },
+        "pharmacyName": {
+          ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.parent().child('statusPembayaran').val() === 'belum_bayar'))"
+        },
+        "pharmacyAddress": {
+          ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.parent().child('statusPembayaran').val() === 'belum_bayar'))"
         }
       },
       ".indexOn": ["userId", "statusResep", "createdAt"]

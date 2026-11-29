@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_database/firebase_database.dart';
+
 import '../../core/routes/app_routes.dart';
-import '../../services/pharmacy_queue_service.dart';
+import '../../models/submission_model.dart';
+import '../../services/firebase_service.dart';
 import '../../widgets/submission_card.dart';
 
 class SubmissionHistoryScreen extends StatefulWidget {
@@ -13,30 +16,12 @@ class SubmissionHistoryScreen extends StatefulWidget {
 }
 
 class _SubmissionHistoryScreenState extends State<SubmissionHistoryScreen> {
-  final PharmacyQueueService _service = PharmacyQueueService();
-
   static const Color _primaryPinkRed = Color(0xFFE52557);
   static const Color _greySub = Color(0xFF64748B);
 
   @override
-  void initState() {
-    super.initState();
-    _service.addListener(_onServiceUpdate);
-  }
-
-  void _onServiceUpdate() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void dispose() {
-    _service.removeListener(_onServiceUpdate);
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final submissions = _service.submissions;
+    final user = FirebaseService.auth.currentUser!;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -79,23 +64,51 @@ class _SubmissionHistoryScreenState extends State<SubmissionHistoryScreen> {
                 _buildHeader(context),
                 const SizedBox(height: 14),
                 Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
-                    itemCount: submissions.length,
-                    itemBuilder: (context, index) {
-                      final submission = submissions[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: SubmissionCard(
-                          submission: submission,
-                          onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              AppRoutes.submissionDetail,
-                              arguments: submission,
-                            );
-                          },
-                        ),
+                  child: StreamBuilder<DatabaseEvent>(
+                    stream: FirebaseService.database
+                        .ref('uploaded_prescriptions')
+                        .orderByChild('userId')
+                        .equalTo(user.uid)
+                        .onValue,
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return const Center(
+                          child: Text('Gagal memuat riwayat pengajuan.'),
+                        );
+                      }
+                      if (!snapshot.hasData) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      final value = snapshot.data!.snapshot.value;
+                      final rows = value is Map ? value.entries.toList() : [];
+                      if (rows.isEmpty) {
+                        return const Center(
+                          child: Text('Belum ada pengajuan resep.'),
+                        );
+                      }
+                      final submissions = rows.reversed.map((row) {
+                        return SubmissionModel.fromDatabase(
+                          '${row.key}',
+                          Map<dynamic, dynamic>.from(row.value as Map),
+                        );
+                      }).toList();
+                      return ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
+                        itemCount: submissions.length,
+                        itemBuilder: (context, index) {
+                          final submission = submissions[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: SubmissionCard(
+                              submission: submission,
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.submissionDetail,
+                                arguments: submission,
+                              ),
+                            ),
+                          );
+                        },
                       );
                     },
                   ),
@@ -126,10 +139,7 @@ class _SubmissionHistoryScreenState extends State<SubmissionHistoryScreen> {
           const SizedBox(height: 3),
           const Text(
             'Lihat status dan detail pengajuan Anda',
-            style: TextStyle(
-              fontSize: 12,
-              color: _greySub,
-            ),
+            style: TextStyle(fontSize: 12, color: _greySub),
           ),
         ],
       ),

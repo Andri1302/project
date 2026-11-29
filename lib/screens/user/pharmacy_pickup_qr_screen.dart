@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../services/pharmacy_queue_service.dart';
 import '../../widgets/app_button.dart';
@@ -18,7 +19,18 @@ class _PharmacyPickupQrScreenState extends State<PharmacyPickupQrScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final activeQueue = _service.currentActiveQueue ?? _service.queueItems.first;
+    final activeQueue = _service.currentActiveQueue;
+    if (activeQueue == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Tiket Pengambilan Obat')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('Belum ada tiket pengambilan untuk akun ini.'),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A), // Premium dark ticket backdrop
@@ -44,7 +56,9 @@ class _PharmacyPickupQrScreenState extends State<PharmacyPickupQrScreen> {
           Padding(
             padding: const EdgeInsets.all(8.0),
             child: AppIconButton(
-              icon: _showBarcode ? Icons.qr_code_2_rounded : Icons.barcode_reader,
+              icon: _showBarcode
+                  ? Icons.qr_code_2_rounded
+                  : Icons.barcode_reader,
               size: 40,
               iconSize: 22,
               backgroundColor: Colors.white.withOpacity(0.12),
@@ -115,7 +129,9 @@ class _PharmacyPickupQrScreenState extends State<PharmacyPickupQrScreen> {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: AppTheme.primaryRed.withOpacity(0.08),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
             ),
             child: Row(
               children: [
@@ -155,7 +171,10 @@ class _PharmacyPickupQrScreenState extends State<PharmacyPickupQrScreen> {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppTheme.statusGreen,
                     borderRadius: BorderRadius.circular(20),
@@ -230,10 +249,7 @@ class _PharmacyPickupQrScreenState extends State<PharmacyPickupQrScreen> {
             secondChild: Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: CustomBarcodeWidget(
-                  code: queue.barcodeData,
-                  height: 90,
-                ),
+                child: CustomBarcodeWidget(code: queue.barcodeData, height: 90),
               ),
             ),
           ),
@@ -278,58 +294,60 @@ class _PharmacyPickupQrScreenState extends State<PharmacyPickupQrScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                ...queue.medicines.map((m) => Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.grey.shade200),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${m.name} ${m.dosage}',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                ...queue.medicines.map(
+                  (m) => Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${m.name} ${m.dosage}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
                                 ),
-                                Text(
-                                  m.rule,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey.shade600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryRed.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              m.quantity,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryRed,
                               ),
+                              Text(
+                                m.rule,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryRed.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            m.quantity,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.primaryRed,
                             ),
                           ),
-                        ],
-                      ),
-                    )),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -445,10 +463,7 @@ class _PharmacyPickupQrScreenState extends State<PharmacyPickupQrScreen> {
         children: [
           Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey.shade600,
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
           ),
           Text(
             value,

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_database/firebase_database.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/routes/app_routes.dart';
 import '../../services/pharmacy_queue_service.dart';
+import '../../services/firebase_service.dart';
+import '../../models/submission_model.dart';
 import '../../widgets/submission_card.dart';
 import '../../widgets/app_icon_button.dart';
 import '../../widgets/notification_modal.dart';
@@ -263,73 +266,99 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _buildDashboardContent() {
-    final waitingPharmacyCount = _pharmacyService.queueItems
-        .where((i) => i.status == 'Menunggu')
-        .length;
-    final readyPharmacyCount = _pharmacyService.queueItems
-        .where((i) => i.status == 'Sudah Siap')
-        .length;
+    return StreamBuilder<DatabaseEvent>(
+      stream: FirebaseService.database.ref('uploaded_prescriptions').onValue,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(child: Text('Gagal memuat dashboard Firebase.'));
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final value = snapshot.data!.snapshot.value;
+        final rows = value is Map ? value.entries.toList() : [];
+        final submissions = rows.reversed.map((row) {
+          return SubmissionModel.fromDatabase(
+            '${row.key}',
+            Map<dynamic, dynamic>.from(row.value as Map),
+          );
+        }).toList();
+        final waitingCount = submissions
+            .where((item) => item.status == 'Menunggu Validasi Admin')
+            .length;
+        final approvedCount = submissions
+            .where(
+              (item) =>
+                  item.status == 'Aman' || item.status == 'Resep Disetujui',
+            )
+            .length;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // SPECIAL FEATURE: ADMIN PHARMACY QUEUE CARD
-          _buildPharmacyQueueManagementBanner(
-            waitingPharmacyCount,
-            readyPharmacyCount,
-          ),
-          const SizedBox(height: 18),
-
-          _buildStatsGrid(),
-          const SizedBox(height: 24),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Pengajuan Resep Masuk',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
-                ),
+              // SPECIAL FEATURE: ADMIN PHARMACY QUEUE CARD
+              _buildPharmacyQueueManagementBanner(0, 0),
+              const SizedBox(height: 18),
+
+              _buildStatsGrid(
+                total: submissions.length,
+                waiting: waitingCount,
+                approved: approvedCount,
               ),
-              // Icon-only navigation action button
-              AppIconButton(
-                icon: Icons.arrow_forward_rounded,
-                size: 36,
-                iconSize: 18,
-                backgroundColor: AppTheme.primaryRed.withOpacity(0.1),
-                iconColor: AppTheme.primaryRed,
-                onPressed: () {
-                  Navigator.pushNamed(context, AppRoutes.adminSubmissionList);
-                },
-                tooltip: 'Lihat Semua Pengajuan',
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ..._pharmacyService.submissions
-              .take(3)
-              .map(
-                (submission) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: SubmissionCard(
-                    submission: submission,
-                    onTap: () {
+              const SizedBox(height: 24),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Pengajuan Resep Masuk',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  // Icon-only navigation action button
+                  AppIconButton(
+                    icon: Icons.arrow_forward_rounded,
+                    size: 36,
+                    iconSize: 18,
+                    backgroundColor: AppTheme.primaryRed.withOpacity(0.1),
+                    iconColor: AppTheme.primaryRed,
+                    onPressed: () {
                       Navigator.pushNamed(
                         context,
-                        AppRoutes.adminSubmissionDetail,
-                        arguments: submission,
+                        AppRoutes.adminSubmissionList,
                       );
                     },
+                    tooltip: 'Lihat Semua Pengajuan',
                   ),
-                ),
+                ],
               ),
-        ],
-      ),
+              const SizedBox(height: 12),
+              ...submissions
+                  .take(3)
+                  .map(
+                    (submission) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: SubmissionCard(
+                        submission: submission,
+                        onTap: () {
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.adminSubmissionDetail,
+                            arguments: submission,
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -449,15 +478,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildStatsGrid() {
-    final waitingValidationCount = _pharmacyService.submissions
-        .where((s) => s.status.contains('Menunggu'))
-        .length;
-    final approvedCount = _pharmacyService.submissions
-        .where((s) => s.status == 'Aman' || s.status == 'Disetujui')
-        .length;
-    final totalSubmissionsCount = _pharmacyService.submissions.length;
-
+  Widget _buildStatsGrid({
+    required int total,
+    required int waiting,
+    required int approved,
+  }) {
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
@@ -468,19 +493,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       children: [
         _buildStatCard(
           'Total Pengajuan',
-          '$totalSubmissionsCount',
+          '$total',
           Icons.today_rounded,
           AppTheme.primaryRed,
         ),
         _buildStatCard(
           'Menunggu Validasi',
-          '$waitingValidationCount',
+          '$waiting',
           Icons.pending_actions_rounded,
           AppTheme.statusYellow,
         ),
         _buildStatCard(
           'Resep Disetujui',
-          '$approvedCount',
+          '$approved',
           Icons.check_circle_rounded,
           AppTheme.statusGreen,
         ),

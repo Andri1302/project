@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../models/submission_model.dart';
-import '../../services/pharmacy_queue_service.dart';
-import '../../widgets/app_button.dart';
+import '../../services/firebase_service.dart';
 import '../../widgets/app_icon_button.dart';
 import 'admin_medicine_schema_form_screen.dart';
 
@@ -17,7 +17,6 @@ class AdminSubmissionDetailScreen extends StatefulWidget {
 
 class _AdminSubmissionDetailScreenState
     extends State<AdminSubmissionDetailScreen> {
-  final PharmacyQueueService _service = PharmacyQueueService();
   final TextEditingController _rejectionController = TextEditingController();
 
   @override
@@ -32,7 +31,9 @@ class _AdminSubmissionDetailScreenState
       context: context,
       builder: (context) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: Row(
             children: const [
               Icon(Icons.warning_amber_rounded, color: AppTheme.statusRed),
@@ -56,7 +57,8 @@ class _AdminSubmissionDetailScreenState
                 controller: _rejectionController,
                 maxLines: 3,
                 decoration: InputDecoration(
-                  hintText: 'Contoh: Foto resep buram / dosis perlu konfirmasi...',
+                  hintText:
+                      'Contoh: Foto resep buram / dosis perlu konfirmasi...',
                   hintStyle: const TextStyle(fontSize: 12, color: Colors.grey),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -74,8 +76,11 @@ class _AdminSubmissionDetailScreenState
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline_rounded,
-                          size: 16, color: Colors.blue.shade700),
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: Colors.blue.shade700,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -105,11 +110,16 @@ class _AdminSubmissionDetailScreenState
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              onPressed: () {
+              onPressed: () async {
                 final reason = _rejectionController.text.trim().isEmpty
                     ? 'Resep tidak memenuhi persyaratan verifikasi medis.'
                     : _rejectionController.text.trim();
-                _service.rejectSubmission(sub.id, reason);
+                await FirebaseService.database
+                    .ref('uploaded_prescriptions/${sub.id}')
+                    .update({
+                      'statusResep': 'ditolak',
+                      'rejectionReason': reason,
+                    });
                 Navigator.pop(context); // close dialog
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -130,8 +140,10 @@ class _AdminSubmissionDetailScreenState
     );
   }
 
-  void _approveSubmission(SubmissionModel sub) {
-    _service.approveSubmission(sub.id);
+  Future<void> _approveSubmission(SubmissionModel sub) async {
+    await FirebaseService.database
+        .ref('uploaded_prescriptions/${sub.id}')
+        .update({'statusResep': 'disetujui'});
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -146,17 +158,19 @@ class _AdminSubmissionDetailScreenState
 
   @override
   Widget build(BuildContext context) {
-    final routeArg = ModalRoute.of(context)?.settings.arguments as SubmissionModel?;
-    final subId = widget.submission?.id ?? routeArg?.id ?? _service.submissions.first.id;
+    final routeArg =
+        ModalRoute.of(context)?.settings.arguments as SubmissionModel?;
+    final submission = widget.submission ?? routeArg;
+    if (submission == null) {
+      return const Scaffold(
+        body: Center(child: Text('Data pengajuan tidak tersedia.')),
+      );
+    }
 
-    // Fetch live submission from service
-    final submission = _service.submissions.firstWhere(
-      (s) => s.id == subId,
-      orElse: () => _service.submissions.first,
-    );
-
-    final isDecided = submission.status == 'Aman' ||
+    final isDecided =
+        submission.status == 'Aman' ||
         submission.status == 'Disetujui' ||
+        submission.status == 'Resep Disetujui' ||
         submission.status == 'Ditolak';
 
     return Scaffold(
@@ -263,7 +277,10 @@ class _AdminSubmissionDetailScreenState
                       label: const Text('Tolak Resep'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.statusRed,
-                        side: const BorderSide(color: AppTheme.statusRed, width: 1.5),
+                        side: const BorderSide(
+                          color: AppTheme.statusRed,
+                          width: 1.5,
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -367,27 +384,47 @@ class _AdminSubmissionDetailScreenState
             const SizedBox(height: 6),
             Text(
               'Alasan Perlu Revisi: ${sub.doctorNote ?? sub.rejectionReason ?? "Dokumen resep kurang jelas atau dosis memerlukan konfirmasi dokter."}',
-              style: TextStyle(fontSize: 12, color: fg, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: 12,
+                color: fg,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
           if (sub.refundStatus != null) ...[
             const SizedBox(height: 6),
             Text(
               'Status Refund: ${sub.refundStatus}',
-              style: TextStyle(fontSize: 12, color: fg, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: 12,
+                color: fg,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ] else if (sub.status != 'Aman' && sub.status != 'Disetujui' && sub.status != 'Ditolak') ...[
+          ] else if (sub.status != 'Aman' &&
+              sub.status != 'Disetujui' &&
+              sub.status != 'Ditolak') ...[
             const SizedBox(height: 6),
             Text(
               'Status Refund akan diproses jika pengajuan ditolak',
-              style: TextStyle(fontSize: 12, color: fg.withOpacity(0.7), fontWeight: FontWeight.w500),
+              style: TextStyle(
+                fontSize: 12,
+                color: fg.withOpacity(0.7),
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ],
-          if (sub.rejectionReason != null && sub.rejectionReason!.isNotEmpty && sub.status == 'Ditolak') ...[
+          if (sub.rejectionReason != null &&
+              sub.rejectionReason!.isNotEmpty &&
+              sub.status == 'Ditolak') ...[
             const SizedBox(height: 4),
             Text(
               'Alasan Penolakan: ${sub.rejectionReason}',
-              style: TextStyle(fontSize: 12, color: fg, fontWeight: FontWeight.w500),
+              style: TextStyle(
+                fontSize: 12,
+                color: fg,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ],
         ],
@@ -495,10 +532,7 @@ class _AdminSubmissionDetailScreenState
                 ),
                 Text(
                   'Ukuran: $size • Format Terverifikasi',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
                 ),
               ],
             ),

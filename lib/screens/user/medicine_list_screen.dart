@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_database/firebase_database.dart';
+
 import '../../core/routes/app_routes.dart';
-import '../../data/data.dart';
+import '../../models/medicine_model.dart';
+import '../../services/firebase_service.dart';
 import '../../widgets/medicine_card.dart';
 
 class MedicineListScreen extends StatefulWidget {
@@ -49,9 +52,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                 const SizedBox(height: 14),
                 _buildFilterChips(),
                 const SizedBox(height: 12),
-                Expanded(
-                  child: _buildMedicineList(),
-                ),
+                Expanded(child: _buildMedicineList()),
               ],
             ),
           ),
@@ -82,10 +83,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                 SizedBox(height: 3),
                 Text(
                   'Kelola dan pantau obat secara rutin',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: _greySub,
-                  ),
+                  style: TextStyle(fontSize: 12, color: _greySub),
                 ),
               ],
             ),
@@ -124,10 +122,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                 style: const TextStyle(fontSize: 13.5, color: _darkText),
                 decoration: const InputDecoration(
                   hintText: 'Cari obat...',
-                  hintStyle: TextStyle(
-                    color: Color(0xFF94A3B8),
-                    fontSize: 13,
-                  ),
+                  hintStyle: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
                   isDense: true,
                   contentPadding: EdgeInsets.zero,
                   border: InputBorder.none,
@@ -175,11 +170,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (isSelected) ...[
-              const Icon(
-                Icons.check_rounded,
-                color: Colors.white,
-                size: 15,
-              ),
+              const Icon(Icons.check_rounded, color: Colors.white, size: 15),
               const SizedBox(width: 4),
             ],
             Text(
@@ -197,49 +188,84 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
   }
 
   Widget _buildMedicineList() {
-    final filteredMedicines = AppData.medicines.where((med) {
-      final matchesFilter = _filter == 'Semua' ||
-          (_filter == 'Aktif' && med.isActive) ||
-          (_filter == 'Tidak Aktif' && !med.isActive);
-      final matchesSearch = _searchQuery.isEmpty ||
-          med.name.toLowerCase().contains(_searchQuery.toLowerCase());
-      return matchesFilter && matchesSearch;
-    }).toList();
+    final uid = FirebaseService.auth.currentUser!.uid;
+    return StreamBuilder<DatabaseEvent>(
+      stream: FirebaseService.database.ref('users/$uid/medicines').onValue,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(child: Text('Gagal memuat data obat.'));
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final value = snapshot.data!.snapshot.value;
+        final rows = value is Map
+            ? value.entries.cast<MapEntry<dynamic, dynamic>>().toList()
+            : const <MapEntry<dynamic, dynamic>>[];
+        final medicines = rows
+            .map((row) {
+              final data = Map<dynamic, dynamic>.from(row.value as Map);
+              final List<dynamic> times = data['jamMinum'] is List
+                  ? data['jamMinum'] as List<dynamic>
+                  : const [];
+              return MedicineModel(
+                id: '${row.key}',
+                resepId: data['resepId']?.toString(),
+                userId: uid,
+                namaObat: '${data['namaObat'] ?? ''}',
+                isRacikan: data['isRacikan'] == true,
+                dosis: '${data['dosis'] ?? ''}',
+                jumlah: '${data['jumlah'] ?? ''}',
+                frekuensiPerHari:
+                    (data['frekuensiPerHari'] as num?)?.toInt() ?? 0,
+                jamMinum: times.map((time) => '$time').toList(),
+                tanggalMulai: '${data['tanggalMulai'] ?? ''}',
+                tanggalSelesai: '${data['tanggalSelesai'] ?? ''}',
+                tanggalKadaluwarsa: '${data['tanggalKadaluwarsa'] ?? ''}',
+                detail: '${data['detail'] ?? ''}',
+                harga: (data['harga'] as num?)?.toDouble() ?? 0,
+                isActive: data['isActive'] != false,
+              );
+            })
+            .where((med) {
+              final matchesFilter =
+                  _filter == 'Semua' ||
+                  (_filter == 'Aktif' && med.isActive) ||
+                  (_filter == 'Tidak Aktif' && !med.isActive);
+              final matchesSearch =
+                  _searchQuery.isEmpty ||
+                  med.name.toLowerCase().contains(_searchQuery.toLowerCase());
+              return matchesFilter && matchesSearch;
+            })
+            .toList();
 
-    if (filteredMedicines.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
-            Icon(Icons.search_off_rounded, size: 48, color: Color(0xFFCBD5E1)),
-            SizedBox(height: 12),
-            Text(
-              'Tidak ada obat yang cocok',
-              style: TextStyle(
-                fontSize: 14,
-                color: _greySub,
-                fontWeight: FontWeight.w500,
-              ),
+        if (medicines.isEmpty) {
+          return Center(
+            child: Text(
+              _searchQuery.isEmpty
+                  ? 'Belum ada obat. Obat akan muncul setelah resep diproses.'
+                  : 'Tidak ada obat yang cocok.',
             ),
-          ],
-        ),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
-      itemCount: filteredMedicines.length,
-      itemBuilder: (context, index) {
-        final medicine = filteredMedicines[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: MedicineCard(
-            medicine: medicine,
-            showHighlight: index == 0,
-            onTap: () {
-              Navigator.pushNamed(context, AppRoutes.medicineDetail);
-            },
-          ),
+          );
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
+          itemCount: medicines.length,
+          itemBuilder: (context, index) {
+            final medicine = medicines[index];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: MedicineCard(
+                medicine: medicine,
+                showHighlight: index == 0,
+                onTap: () => Navigator.pushNamed(
+                  context,
+                  AppRoutes.medicineDetail,
+                  arguments: medicine,
+                ),
+              ),
+            );
+          },
         );
       },
     );
