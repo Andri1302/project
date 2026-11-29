@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../core/routes/app_routes.dart';
-import '../../data/data.dart';
 import '../../services/pharmacy_queue_service.dart';
 import '../../widgets/submission_card.dart';
 import '../../widgets/app_icon_button.dart';
@@ -75,7 +75,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   iconSize: 22,
                   backgroundColor: Colors.grey.shade100,
                   iconColor: AppTheme.textDark,
-                  onPressed: () => showNotificationModal(context, role: 'admin'),
+                  onPressed: () =>
+                      showNotificationModal(context, role: 'admin'),
                   tooltip: 'Notifikasi Admin',
                 ),
                 if (_pharmacyService.getAdminUnreadCount() > 0)
@@ -104,7 +105,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         ],
       ),
       drawer: _buildDrawer(),
-      body: _selectedIndex == 0 ? _buildDashboardContent() : _buildOtherContent(),
+      body: _selectedIndex == 0
+          ? _buildDashboardContent()
+          : _buildOtherContent(),
     );
   }
 
@@ -117,15 +120,26 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.admin_panel_settings, color: Colors.white, size: 48),
+                const Icon(
+                  Icons.admin_panel_settings,
+                  color: Colors.white,
+                  size: 48,
+                ),
                 const SizedBox(height: 12),
                 const Text(
                   'Admin MediTrack',
-                  style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 Text(
                   'Panel Pengelolaan Layanan',
-                  style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 12),
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.8),
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
@@ -141,9 +155,45 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               Navigator.pop(context);
             },
           ),
+          ListTile(
+            leading: const Icon(
+              Icons.medication_outlined,
+              color: AppTheme.primaryRed,
+            ),
+            title: const Text('Katalog Obat'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, AppRoutes.adminMedicines);
+            },
+          ),
+          ListTile(
+            leading: const Icon(
+              Icons.medical_services_outlined,
+              color: AppTheme.primaryRed,
+            ),
+            title: const Text('Konsultasi Dokter'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, AppRoutes.adminConsultations);
+            },
+          ),
+          ListTile(
+            leading: const Icon(
+              Icons.upload_file_outlined,
+              color: AppTheme.primaryRed,
+            ),
+            title: const Text('Resep diunggah'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, AppRoutes.adminPrescriptions);
+            },
+          ),
           // Core new route in Admin drawer: Pharmacy Queue Management
           ListTile(
-            leading: const Icon(Icons.local_pharmacy_rounded, color: AppTheme.primaryRed),
+            leading: const Icon(
+              Icons.local_pharmacy_rounded,
+              color: AppTheme.primaryRed,
+            ),
             title: const Text('Antrian Farmasi (Masuk)'),
             trailing: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -191,8 +241,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           const Divider(),
           ListTile(
-            leading: const Icon(Icons.logout_rounded, color: AppTheme.statusRed),
-            title: const Text('Keluar', style: TextStyle(color: AppTheme.statusRed)),
+            leading: const Icon(
+              Icons.logout_rounded,
+              color: AppTheme.statusRed,
+            ),
+            title: const Text(
+              'Keluar',
+              style: TextStyle(color: AppTheme.statusRed),
+            ),
             onTap: () {
               Navigator.pushNamedAndRemoveUntil(
                 context,
@@ -207,10 +263,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _buildDashboardContent() {
-    final waitingPharmacyCount =
-        _pharmacyService.queueItems.where((i) => i.status == 'Menunggu').length;
-    final readyPharmacyCount =
-        _pharmacyService.queueItems.where((i) => i.status == 'Sudah Siap').length;
+    final waitingPharmacyCount = _pharmacyService.queueItems
+        .where((i) => i.status == 'Menunggu')
+        .length;
+    final readyPharmacyCount = _pharmacyService.queueItems
+        .where((i) => i.status == 'Sudah Siap')
+        .length;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -253,19 +311,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          ..._pharmacyService.submissions.take(3).map((submission) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: SubmissionCard(
-              submission: submission,
-              onTap: () {
-                Navigator.pushNamed(
-                  context,
-                  AppRoutes.adminSubmissionDetail,
-                  arguments: submission,
-                );
-              },
-            ),
-          )),
+          ..._pharmacyService.submissions
+              .take(3)
+              .map(
+                (submission) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: SubmissionCard(
+                    submission: submission,
+                    onTap: () {
+                      Navigator.pushNamed(
+                        context,
+                        AppRoutes.adminSubmissionDetail,
+                        arguments: submission,
+                      );
+                    },
+                  ),
+                ),
+              ),
         ],
       ),
     );
@@ -276,10 +338,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            Colors.indigo.shade800,
-            Colors.indigo.shade600,
-          ],
+          colors: [Colors.indigo.shade800, Colors.indigo.shade600],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -324,10 +383,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     ),
                     Text(
                       'Kelola status penyiapan obat & notifikasi pasien',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.white70,
-                      ),
+                      style: TextStyle(fontSize: 11, color: Colors.white70),
                     ),
                   ],
                 ),
@@ -352,9 +408,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildQueuePill('Menunggu', '$waitingCount', const Color(0xFFFBBF24)),
-              _buildQueuePill('Sudah Siap', '$readyCount', const Color(0xFF34D399)),
-              _buildQueuePill('Total Antrian', '${_pharmacyService.queueItems.length}', Colors.white),
+              _buildQueuePill(
+                'Menunggu',
+                '$waitingCount',
+                const Color(0xFFFBBF24),
+              ),
+              _buildQueuePill(
+                'Sudah Siap',
+                '$readyCount',
+                const Color(0xFF34D399),
+              ),
+              _buildQueuePill(
+                'Total Antrian',
+                '${_pharmacyService.queueItems.length}',
+                Colors.white,
+              ),
             ],
           ),
         ],
@@ -375,20 +443,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         ),
         Text(
           title,
-          style: const TextStyle(
-            fontSize: 11,
-            color: Colors.white70,
-          ),
+          style: const TextStyle(fontSize: 11, color: Colors.white70),
         ),
       ],
     );
   }
 
   Widget _buildStatsGrid() {
-    final waitingValidationCount =
-        _pharmacyService.submissions.where((s) => s.status.contains('Menunggu')).length;
-    final approvedCount =
-        _pharmacyService.submissions.where((s) => s.status == 'Aman' || s.status == 'Disetujui').length;
+    final waitingValidationCount = _pharmacyService.submissions
+        .where((s) => s.status.contains('Menunggu'))
+        .length;
+    final approvedCount = _pharmacyService.submissions
+        .where((s) => s.status == 'Aman' || s.status == 'Disetujui')
+        .length;
     final totalSubmissionsCount = _pharmacyService.submissions.length;
 
     return GridView.count(
@@ -399,15 +466,40 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       crossAxisSpacing: 12,
       childAspectRatio: 1.25,
       children: [
-        _buildStatCard('Total Pengajuan', '$totalSubmissionsCount', Icons.today_rounded, AppTheme.primaryRed),
-        _buildStatCard('Menunggu Validasi', '$waitingValidationCount', Icons.pending_actions_rounded, AppTheme.statusYellow),
-        _buildStatCard('Resep Disetujui', '$approvedCount', Icons.check_circle_rounded, AppTheme.statusGreen),
-        _buildStatCard('Antrian Farmasi', '${_pharmacyService.queueItems.length}', Icons.local_pharmacy_rounded, Colors.indigo),
+        _buildStatCard(
+          'Total Pengajuan',
+          '$totalSubmissionsCount',
+          Icons.today_rounded,
+          AppTheme.primaryRed,
+        ),
+        _buildStatCard(
+          'Menunggu Validasi',
+          '$waitingValidationCount',
+          Icons.pending_actions_rounded,
+          AppTheme.statusYellow,
+        ),
+        _buildStatCard(
+          'Resep Disetujui',
+          '$approvedCount',
+          Icons.check_circle_rounded,
+          AppTheme.statusGreen,
+        ),
+        _buildStatCard(
+          'Antrian Farmasi',
+          '${_pharmacyService.queueItems.length}',
+          Icons.local_pharmacy_rounded,
+          Colors.indigo,
+        ),
       ],
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard(
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -479,9 +571,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.notifications_active_rounded, color: AppTheme.primaryRed),
+                  leading: const Icon(
+                    Icons.notifications_active_rounded,
+                    color: AppTheme.primaryRed,
+                  ),
                   title: const Text('Notifikasi Antrian Otomatis'),
-                  subtitle: const Text('Kirim pesan otomatis saat resep siap diambil'),
+                  subtitle: const Text(
+                    'Kirim pesan otomatis saat resep siap diambil',
+                  ),
                   trailing: Switch(
                     value: true,
                     onChanged: (v) {},
@@ -490,9 +587,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.storefront_rounded, color: Colors.indigo),
+                  leading: const Icon(
+                    Icons.storefront_rounded,
+                    color: Colors.indigo,
+                  ),
                   title: const Text('Gerai Farmasi Rekanan'),
-                  subtitle: const Text('Daftar gerai apotek aktif penerima resep'),
+                  subtitle: const Text(
+                    'Daftar gerai apotek aktif penerima resep',
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () {
                     Navigator.pushNamed(context, AppRoutes.adminPharmacyQueue);
@@ -500,9 +602,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.security_rounded, color: AppTheme.statusGreen),
+                  leading: const Icon(
+                    Icons.security_rounded,
+                    color: AppTheme.statusGreen,
+                  ),
                   title: const Text('Keamanan & Autentikasi'),
-                  subtitle: const Text('Validasi ganda bukti pembayaran invoice'),
+                  subtitle: const Text(
+                    'Validasi ganda bukti pembayaran invoice',
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () {},
                 ),

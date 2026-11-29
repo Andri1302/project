@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
-import '../../data/data.dart';
 import '../../services/pharmacy_queue_service.dart';
 import '../../widgets/notification_modal.dart';
+import '../../services/firebase_service.dart';
 // Embedded views for persistent bottom navigation
 import 'medicine_list_screen.dart';
 import 'medicine_calendar_screen.dart';
@@ -130,17 +131,17 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
               ],
             )
           : (_currentIndex == 1 || _currentIndex == 2 || _currentIndex == 3
-              ? null
-              : AppBar(
-                  title: Text(
-                    _getAppBarTitle(),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  backgroundColor: Colors.white,
-                  foregroundColor: _primaryPinkRed,
-                  elevation: 0,
-                  automaticallyImplyLeading: false,
-                )),
+                ? null
+                : AppBar(
+                    title: Text(
+                      _getAppBarTitle(),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    backgroundColor: Colors.white,
+                    foregroundColor: _primaryPinkRed,
+                    elevation: 0,
+                    automaticallyImplyLeading: false,
+                  )),
       body: IndexedStack(
         index: _currentIndex,
         children: [
@@ -224,7 +225,12 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
   }
 
   Widget _buildGreeting() {
-    final userName = AppData.currentUser.name.split(' ')[0];
+    final userName =
+        (FirebaseService.auth.currentUser?.displayName ??
+                FirebaseService.auth.currentUser?.email ??
+                'Pengguna')
+            .split(' ')
+            .first;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -330,11 +336,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
               const SizedBox(height: 3),
               const Text(
                 'Semoga hari kamu selalu sehat dan teratur\nminum obat.',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: _greySub,
-                  height: 1.35,
-                ),
+                style: TextStyle(fontSize: 11.5, color: _greySub, height: 1.35),
               ),
             ],
           ),
@@ -387,7 +389,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Konsultasi Dokter\nSelesai',
+                      'Konsultasi Dokter',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
@@ -409,13 +411,16 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
               ),
               // "Siap Tebus" green pill badge
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFE6F9EE),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Text(
-                  'Siap Tebus',
+                  'Realtime',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -432,7 +437,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
             height: 42,
             child: ElevatedButton(
               onPressed: () {
-                Navigator.pushNamed(context, AppRoutes.pharmacyCheckout);
+                Navigator.pushNamed(context, AppRoutes.consultations);
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: _primaryPinkRed,
@@ -445,10 +450,14 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.receipt_long_rounded, size: 18, color: Colors.white),
+                  Icon(
+                    Icons.receipt_long_rounded,
+                    size: 18,
+                    color: Colors.white,
+                  ),
                   SizedBox(width: 6),
                   Text(
-                    'Tebus Obat di Farmasi',
+                    'Buat atau lihat konsultasi',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -456,7 +465,11 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                     ),
                   ),
                   SizedBox(width: 6),
-                  Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                    color: Colors.white,
+                  ),
                 ],
               ),
             ),
@@ -560,7 +573,10 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
               ),
               // "Menunggu" orange pill badge
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFF1DC),
                   borderRadius: BorderRadius.circular(12),
@@ -607,7 +623,11 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                     ),
                   ),
                   SizedBox(width: 6),
-                  Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                    color: Colors.white,
+                  ),
                 ],
               ),
             ),
@@ -696,10 +716,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                   SizedBox(height: 2),
                   Text(
                     '2 obat • 07:00 & 19:00',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: _greySub,
-                    ),
+                    style: TextStyle(fontSize: 11, color: _greySub),
                   ),
                 ],
               ),
@@ -757,10 +774,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                 SizedBox(height: 2),
                 Text(
                   'Jaga kesehatan, jaga masa depan',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: _greySub,
-                  ),
+                  style: TextStyle(fontSize: 11, color: _greySub),
                 ),
               ],
             ),
@@ -862,10 +876,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                 const SizedBox(height: 2),
                 Text(
                   '$dosage • $time',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: _greySub,
-                  ),
+                  style: const TextStyle(fontSize: 11.5, color: _greySub),
                 ),
               ],
             ),
@@ -874,7 +885,9 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: isTaken ? const Color(0xFFE6F9EE) : const Color(0xFFFFF3DB),
+              color: isTaken
+                  ? const Color(0xFFE6F9EE)
+                  : const Color(0xFFFFF3DB),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
@@ -903,11 +916,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
       child: const Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.info_outline_rounded,
-            color: _warmOrange,
-            size: 18,
-          ),
+          Icon(Icons.info_outline_rounded, color: _warmOrange, size: 18),
           SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -929,25 +938,48 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFF1F5F9), width: 1.2),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1.2)),
       ),
       padding: const EdgeInsets.only(top: 8, bottom: 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           _buildNavItem(0, Icons.home_outlined, Icons.home_rounded, 'Beranda'),
-          _buildNavItem(1, Icons.healing_outlined, Icons.add_box_rounded, 'Obat'),
-          _buildNavItem(2, Icons.calendar_today_outlined, Icons.calendar_today_rounded, 'Kalender'),
-          _buildNavItem(3, Icons.history_rounded, Icons.history_rounded, 'Riwayat'),
-          _buildNavItem(4, Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
+          _buildNavItem(
+            1,
+            Icons.healing_outlined,
+            Icons.add_box_rounded,
+            'Obat',
+          ),
+          _buildNavItem(
+            2,
+            Icons.calendar_today_outlined,
+            Icons.calendar_today_rounded,
+            'Kalender',
+          ),
+          _buildNavItem(
+            3,
+            Icons.history_rounded,
+            Icons.history_rounded,
+            'Riwayat',
+          ),
+          _buildNavItem(
+            4,
+            Icons.person_outline_rounded,
+            Icons.person_rounded,
+            'Profil',
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildNavItem(int index, IconData unselectedIcon, IconData selectedIcon, String label) {
+  Widget _buildNavItem(
+    int index,
+    IconData unselectedIcon,
+    IconData selectedIcon,
+    String label,
+  ) {
     final bool isSelected = _currentIndex == index;
     final Color color = isSelected ? _primaryPinkRed : const Color(0xFF64748B);
 
@@ -956,7 +988,11 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(isSelected ? selectedIcon : unselectedIcon, size: 22, color: color),
+          Icon(
+            isSelected ? selectedIcon : unselectedIcon,
+            size: 22,
+            color: color,
+          ),
           const SizedBox(height: 3),
           Text(
             label,

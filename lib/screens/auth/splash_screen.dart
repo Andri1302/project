@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
+import '../../services/firebase_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -20,7 +22,25 @@ class _SplashScreenState extends State<SplashScreen> {
   void _navigateToLogin() {
     Future.delayed(const Duration(seconds: 3), () {
       if (mounted) {
-        Navigator.pushReplacementNamed(context, AppRoutes.login);
+        final user = FirebaseService.auth.currentUser;
+        if (user == null) {
+          Navigator.pushReplacementNamed(context, AppRoutes.login);
+        } else {
+          FirebaseService.syncProfile(user: user)
+              .then((_) {
+                if (mounted)
+                  Navigator.pushReplacementNamed(
+                    context,
+                    FirebaseService.isAdmin
+                        ? AppRoutes.adminDashboard
+                        : AppRoutes.userDashboard,
+                  );
+              })
+              .catchError((_) {
+                if (mounted)
+                  Navigator.pushReplacementNamed(context, AppRoutes.login);
+              });
+        }
       }
     });
   }
@@ -57,15 +77,10 @@ class _SplashScreenState extends State<SplashScreen> {
             const SizedBox(height: 8),
             Text(
               AppConstants.appTagline,
-              style: TextStyle(
-                fontSize: 16,
-                color: AppTheme.textLight,
-              ),
+              style: TextStyle(fontSize: 16, color: AppTheme.textLight),
             ),
             const SizedBox(height: 48),
-            const CircularProgressIndicator(
-              color: AppTheme.primaryRed,
-            ),
+            const CircularProgressIndicator(color: AppTheme.primaryRed),
           ],
         ),
       ),

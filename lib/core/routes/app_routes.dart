@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../screens/auth/splash_screen.dart';
 import '../../screens/auth/login_screen.dart';
 import '../../screens/auth/register_screen.dart';
@@ -18,9 +19,13 @@ import '../../screens/admin/admin_submission_detail_screen.dart';
 import '../../screens/admin/admin_pharmacy_queue_screen.dart';
 import '../../screens/admin/admin_profile_screen.dart';
 import '../../screens/admin/admin_settings_screen.dart';
+import '../../screens/admin/admin_medicines_screen.dart';
+import '../../screens/admin/admin_consultations_screen.dart';
+import '../../screens/admin/admin_prescriptions_screen.dart';
 import '../../screens/user/pharmacy_checkout_screen.dart';
 import '../../screens/user/pharmacy_queue_status_screen.dart';
 import '../../screens/user/pharmacy_pickup_qr_screen.dart';
+import '../../screens/user/consultations_screen.dart';
 
 class AppRoutes {
   static const String splash = '/';
@@ -42,6 +47,10 @@ class AppRoutes {
   static const String adminPharmacyQueue = '/admin/pharmacy-queue';
   static const String adminProfile = '/admin/profile';
   static const String adminSettings = '/admin/settings';
+  static const String adminMedicines = '/admin/medicines';
+  static const String consultations = '/user/consultations';
+  static const String adminConsultations = '/admin/consultations';
+  static const String adminPrescriptions = '/admin/prescriptions';
 
   // Pharmacy Flow Routes for User
   static const String pharmacyCheckout = '/user/pharmacy-checkout';
@@ -49,29 +58,33 @@ class AppRoutes {
   static const String pharmacyPickupQr = '/user/pharmacy-pickup-qr';
 
   static Map<String, WidgetBuilder> get routes => {
-        splash: (context) => const SplashScreen(),
-        login: (context) => const LoginScreen(),
-        register: (context) => const RegisterScreen(),
-        userDashboard: (context) => const UserDashboardScreen(),
-        adminDashboard: (context) => const AdminDashboardScreen(),
-        uploadDocument: (context) => const UploadDocumentScreen(),
-        submissionDetail: (context) => const SubmissionDetailScreen(),
-        medicineList: (context) => const MedicineListScreen(),
-        medicineDetail: (context) => const MedicineDetailScreen(),
-        medicineCalendar: (context) => const MedicineCalendarScreen(),
-        submissionHistory: (context) => const SubmissionHistoryScreen(),
-        adherenceHistory: (context) => const AdherenceHistoryScreen(),
-        profile: (context) => const ProfileScreen(),
-        settings: (context) => const SettingsScreen(),
-        adminSubmissionList: (context) => const AdminSubmissionListScreen(),
-        adminSubmissionDetail: (context) => const AdminSubmissionDetailScreen(),
-        adminPharmacyQueue: (context) => const AdminPharmacyQueueScreen(),
-        adminProfile: (context) => const AdminProfileScreen(),
-        adminSettings: (context) => const AdminSettingsScreen(),
+    splash: (context) => const SplashScreen(),
+    login: (context) => const LoginScreen(),
+    register: (context) => const RegisterScreen(),
+    userDashboard: (context) => const UserDashboardScreen(),
+    adminDashboard: (context) => const AdminDashboardScreen(),
+    uploadDocument: (context) => const UploadDocumentScreen(),
+    submissionDetail: (context) => const SubmissionDetailScreen(),
+    medicineList: (context) => const MedicineListScreen(),
+    medicineDetail: (context) => const MedicineDetailScreen(),
+    medicineCalendar: (context) => const MedicineCalendarScreen(),
+    submissionHistory: (context) => const SubmissionHistoryScreen(),
+    adherenceHistory: (context) => const AdherenceHistoryScreen(),
+    profile: (context) => const ProfileScreen(),
+    settings: (context) => const SettingsScreen(),
+    adminSubmissionList: (context) => const AdminSubmissionListScreen(),
+    adminSubmissionDetail: (context) => const AdminSubmissionDetailScreen(),
+    adminPharmacyQueue: (context) => const AdminPharmacyQueueScreen(),
+    adminProfile: (context) => const AdminProfileScreen(),
+    adminSettings: (context) => const AdminSettingsScreen(),
+    adminMedicines: (context) => const AdminMedicinesScreen(),
+    consultations: (context) => const ConsultationsScreen(),
+    adminConsultations: (context) => const AdminConsultationsScreen(),
+    adminPrescriptions: (context) => const AdminPrescriptionsScreen(),
 
-        // User Pharmacy Flow
-        pharmacyCheckout: (context) => const PharmacyCheckoutScreen(),
-        pharmacyQueueStatus: (context) => const PharmacyQueueStatusScreen(),
-        pharmacyPickupQr: (context) => const PharmacyPickupQrScreen(),
-      };
+    // User Pharmacy Flow
+    pharmacyCheckout: (context) => const PharmacyCheckoutScreen(),
+    pharmacyQueueStatus: (context) => const PharmacyQueueStatusScreen(),
+    pharmacyPickupQr: (context) => const PharmacyPickupQrScreen(),
+  };
 }

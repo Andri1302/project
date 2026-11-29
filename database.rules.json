@@ -1,0 +1,73 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.email === 'wteam9277@gmail.com')",
+        ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'wteam9277@gmail.com')",
+        "role": {
+          ".validate": "newData.val() === 'user' || (auth.token.email === 'wteam9277@gmail.com' && newData.val() === 'admin')"
+        }
+      },
+      ".read": "auth != null && auth.token.email === 'wteam9277@gmail.com'"
+    },
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.token.email === 'wteam9277@gmail.com'",
+        ".write": "auth != null && auth.token.email === 'wteam9277@gmail.com'"
+      }
+    },
+    "medicines": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'wteam9277@gmail.com'"
+    },
+    "consultations": {
+      ".read": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (query.orderByChild === 'userId' && query.equalTo === auth.uid))",
+      "$id": {
+        ".read": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || data.child('userId').val() === auth.uid)",
+        ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (!data.exists() && newData.child('userId').val() === auth.uid))",
+        "statusPembayaran": {
+          ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.val() === 'belum_bayar' && newData.val() === 'menunggu_verifikasi'))"
+        },
+        "metodePembayaran": {
+          ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.parent().child('statusPembayaran').val() === 'belum_bayar'))"
+        },
+        "buktiPembayaranUrl": {
+          ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.parent().child('statusPembayaran').val() === 'belum_bayar'))"
+        }
+      },
+      ".indexOn": ["userId", "statusAntrian", "createdAt"]
+    },
+    "uploaded_prescriptions": {
+      ".read": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (query.orderByChild === 'userId' && query.equalTo === auth.uid))",
+      "$id": {
+        ".read": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || data.child('userId').val() === auth.uid)",
+        ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (!data.exists() && newData.child('userId').val() === auth.uid))",
+        "imageBase64": {
+          ".validate": "newData.isString() && newData.val().length < 1400000"
+        },
+        "imageContentType": {
+          ".validate": "newData.val() === 'image/jpeg'"
+        },
+        "statusPembayaran": {
+          ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.val() === 'belum_bayar' && newData.val() === 'menunggu_verifikasi'))"
+        },
+        "metodePembayaran": {
+          ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.parent().child('statusPembayaran').val() === 'belum_bayar'))"
+        },
+        "buktiPembayaranUrl": {
+          ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.parent().child('statusPembayaran').val() === 'belum_bayar'))"
+        }
+      },
+      ".indexOn": ["userId", "statusResep", "createdAt"]
+    },
+    "daily_queue": {
+      "$date": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() + 1 : 1)"
+      }
+    }
+  }
+}

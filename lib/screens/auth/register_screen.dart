@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_theme.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import '../../core/routes/app_routes.dart';
+import '../../services/firebase_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -20,6 +22,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String _gender = 'Laki-laki';
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+  bool _isLoading = false;
 
   static const Color _primaryPinkRed = Color(0xFFE52557);
   static const Color _softPinkBadge = Color(0xFFFFEDF2);
@@ -66,7 +69,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               children: [
                 // Top App Bar
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: Row(
                     children: [
                       // Circular Back Button
@@ -106,7 +112,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 // Form body
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -267,7 +276,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
               decoration: _buildInputDecoration(
                 hint: 'Masukkan password',
                 suffix: GestureDetector(
-                  onTap: () => setState(() => _obscurePassword = !_obscurePassword),
+                  onTap: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                   child: Icon(
                     _obscurePassword
                         ? Icons.visibility_off_outlined
@@ -295,7 +305,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 hint: 'Ulangi password',
                 suffix: GestureDetector(
                   onTap: () => setState(
-                      () => _obscureConfirmPassword = !_obscureConfirmPassword),
+                    () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                  ),
                   child: Icon(
                     _obscureConfirmPassword
                         ? Icons.visibility_off_outlined
@@ -348,13 +359,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             color: _softPinkBadge,
             shape: BoxShape.circle,
           ),
-          child: Center(
-            child: Icon(
-              icon,
-              size: 20,
-              color: _primaryPinkRed,
-            ),
-          ),
+          child: Center(child: Icon(icon, size: 20, color: _primaryPinkRed)),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -422,23 +427,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       isDense: true,
       contentPadding: EdgeInsets.zero,
       hintText: hint,
-      hintStyle: const TextStyle(
-        color: Color(0xFF94A3B8),
-        fontSize: 13,
-      ),
+      hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
       border: InputBorder.none,
       enabledBorder: InputBorder.none,
       focusedBorder: InputBorder.none,
       suffixIcon: suffix != null
-          ? Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: suffix,
-            )
+          ? Padding(padding: const EdgeInsets.only(left: 8), child: suffix)
           : null,
-      suffixIconConstraints: const BoxConstraints(
-        minWidth: 24,
-        minHeight: 24,
-      ),
+      suffixIconConstraints: const BoxConstraints(minWidth: 24, minHeight: 24),
     );
   }
 
@@ -454,7 +450,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           color: isSelected ? const Color(0xFFFFEDF2) : Colors.white,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isSelected ? const Color(0xFFFFC0D0) : const Color(0xFFE2E8F0),
+            color: isSelected
+                ? const Color(0xFFFFC0D0)
+                : const Color(0xFFE2E8F0),
             width: 1.2,
           ),
         ),
@@ -504,9 +502,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return SizedBox(
       height: 50,
       child: ElevatedButton(
-        onPressed: () {
-          Navigator.pushReplacementNamed(context, AppRoutes.login);
-        },
+        onPressed: _isLoading ? null : _register,
         style: ElevatedButton.styleFrom(
           backgroundColor: _primaryPinkRed,
           foregroundColor: Colors.white,
@@ -515,26 +511,109 @@ class _RegisterScreenState extends State<RegisterScreen> {
             borderRadius: BorderRadius.circular(25),
           ),
         ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.person_add_rounded, size: 20, color: Colors.white),
-            SizedBox(width: 8),
-            Text(
-              'Daftar Sekarang',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-                letterSpacing: 0.2,
+        child: _isLoading
+            ? const Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                ),
+              )
+            : const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.person_add_rounded, size: 20, color: Colors.white),
+                  SizedBox(width: 8),
+                  Text(
+                    'Daftar Sekarang',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 20,
+                    color: Colors.white,
+                  ),
+                ],
               ),
-            ),
-            SizedBox(width: 8),
-            Icon(Icons.arrow_forward_rounded, size: 20, color: Colors.white),
-          ],
-        ),
       ),
     );
+  }
+
+  Future<void> _register() async {
+    final email = _emailController.text.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email) ||
+        !_phoneController.text.trim().contains(RegExp(r'^\d+$')) ||
+        _nameController.text.trim().isEmpty ||
+        email.isEmpty ||
+        _phoneController.text.trim().isEmpty ||
+        _dateOfBirthController.text.isEmpty ||
+        _passwordController.text.length < 6 ||
+        _passwordController.text != _confirmPasswordController.text) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Lengkapi data dengan benar. Kata sandi minimal 6 karakter dan harus sama.',
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() => _isLoading = true);
+    try {
+      final credential = await FirebaseService.auth
+          .createUserWithEmailAndPassword(
+            email: email,
+            password: _passwordController.text,
+          );
+      await credential.user!.updateDisplayName(_nameController.text.trim());
+      await FirebaseService.syncProfile(
+        user: credential.user!,
+        details: {
+          'nama': _nameController.text.trim(),
+          'nomorTelepon': _phoneController.text.trim(),
+          'tanggalLahir': _dateOfBirthController.text,
+          'jenisKelamin': _gender,
+          'alamat': '',
+        },
+      );
+      if (mounted)
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          FirebaseService.isAdmin
+              ? AppRoutes.adminDashboard
+              : AppRoutes.userDashboard,
+          (_) => false,
+        );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      final alreadyExists = e.code == 'email-already-in-use';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            alreadyExists
+                ? 'Email sudah terdaftar. Silakan masuk.'
+                : e.message ?? 'Pendaftaran gagal.',
+          ),
+        ),
+      );
+      if (alreadyExists)
+        Navigator.pushReplacementNamed(context, AppRoutes.login);
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Pendaftaran gagal: $e')));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   Widget _buildLoginLink() {

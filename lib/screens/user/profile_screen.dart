@@ -1,232 +1,159 @@
+import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
-import '../../core/theme/app_theme.dart';
-import '../../core/constants/app_constants.dart';
-import '../../core/routes/app_routes.dart';
-import '../../data/data.dart';
-import '../../widgets/app_button.dart';
-import '../../widgets/app_icon_button.dart';
 
-class ProfileScreen extends StatelessWidget {
+import '../../core/routes/app_routes.dart';
+import '../../services/firebase_service.dart';
+
+class ProfileScreen extends StatefulWidget {
   final bool showAppBar;
   const ProfileScreen({super.key, this.showAppBar = true});
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  final _fields = {
+    for (final key in [
+      'nama',
+      'nomorTelepon',
+      'tanggalLahir',
+      'jenisKelamin',
+      'alamat',
+    ])
+      key: TextEditingController(),
+  };
+  bool _saving = false;
+  bool _editing = false;
+  @override
+  void dispose() {
+    for (final c in _fields.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final user = FirebaseService.auth.currentUser!;
+    if (_fields['nama']!.text.trim().isEmpty ||
+        !_fields['nomorTelepon']!.text.trim().contains(RegExp(r'^\d+$'))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Nama wajib diisi dan nomor telepon harus berupa angka.',
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await FirebaseService.database.ref('users/${user.uid}').update({
+        for (final entry in _fields.entries) entry.key: entry.value.text.trim(),
+      });
+      if (mounted) {
+        setState(() => _editing = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profil berhasil diperbarui.')),
+        );
+      }
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Gagal menyimpan profil: $e')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final user = AppData.currentUser;
-
-    Widget content = SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          _buildProfileHeader(user),
-          const SizedBox(height: 20),
-          _buildProfileInfo(user),
-          const SizedBox(height: 20),
-          _buildEditButton(context),
-          const SizedBox(height: 12),
-          _buildLogoutButton(context),
-          const SizedBox(height: 20),
-          _buildDisclaimer(),
-          const SizedBox(height: 24),
-        ],
-      ),
-    );
-
-    if (!showAppBar) {
-      return Container(
-        color: Colors.white,
-        child: content,
-      );
-    }
-
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('Profil Pengguna'),
-        backgroundColor: Colors.white,
-        foregroundColor: AppTheme.primaryRed,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        leading: Navigator.canPop(context)
-            ? Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: AppIconButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  size: 40,
-                  iconSize: 18,
-                  backgroundColor: Colors.grey.shade100,
-                  iconColor: AppTheme.textDark,
-                  onPressed: () => Navigator.pop(context),
-                  tooltip: 'Kembali',
-                ),
-              )
-            : null,
-      ),
-      body: content,
-    );
-  }
-
-  Widget _buildProfileHeader(dynamic user) {
-    return Column(
-      children: [
-        Container(
-          width: 90,
-          height: 90,
-          decoration: BoxDecoration(
-            color: AppTheme.primaryRed.withOpacity(0.1),
-            shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.primaryRed.withOpacity(0.2), width: 2),
-          ),
-          child: const Icon(
-            Icons.person_rounded,
-            size: 52,
-            color: AppTheme.primaryRed,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          user.name,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF0F172A),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          user.email,
-          style: TextStyle(
-            fontSize: 13,
-            color: AppTheme.textLight,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildProfileInfo(dynamic user) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.shade200),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final user = FirebaseService.auth.currentUser!;
+    final content = StreamBuilder<DatabaseEvent>(
+      stream: FirebaseService.database.ref('users/${user.uid}').onValue,
+      builder: (context, snapshot) {
+        if (snapshot.hasError)
+          return const Center(child: Text('Gagal memuat profil.'));
+        if (!snapshot.hasData)
+          return const Center(child: CircularProgressIndicator());
+        final value = snapshot.data!.snapshot.value;
+        final profile = value is Map
+            ? Map<dynamic, dynamic>.from(value)
+            : <dynamic, dynamic>{};
+        for (final entry in _fields.entries) {
+          if (!_editing && entry.value.text != '${profile[entry.key] ?? ''}')
+            entry.value.text = '${profile[entry.key] ?? ''}';
+        }
+        return ListView(
+          padding: const EdgeInsets.all(20),
           children: [
-            _buildInfoRow('Nama Lengkap', user.name),
-            _buildInfoRow('Alamat Email', user.email),
-            _buildInfoRow('Nomor Ponsel', user.phone),
-            _buildInfoRow('Tanggal Lahir', user.dateOfBirth),
-            _buildInfoRow('Jenis Kelamin', user.gender),
-            _buildInfoRow('Riwayat Alergi', user.allergies ?? 'Tidak ada riwayat alergi'),
+            CircleAvatar(
+              radius: 42,
+              child: Text(
+                (profile['nama'] ?? user.email ?? 'U')
+                    .toString()
+                    .substring(0, 1)
+                    .toUpperCase(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: Text(
+                '${user.email}',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 20),
+            for (final entry in _fields.entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: TextField(
+                  controller: entry.value,
+                  readOnly: !_editing,
+                  keyboardType: entry.key == 'nomorTelepon'
+                      ? TextInputType.phone
+                      : TextInputType.text,
+                  decoration: InputDecoration(
+                    labelText: entry.key,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+            if (_editing)
+              FilledButton(
+                onPressed: _saving ? null : _save,
+                child: _saving
+                    ? const CircularProgressIndicator()
+                    : const Text('Simpan profil'),
+              )
+            else
+              OutlinedButton(
+                onPressed: () => setState(() => _editing = true),
+                child: const Text('Edit profil'),
+              ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () async {
+                await FirebaseService.auth.signOut();
+                if (context.mounted)
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    AppRoutes.login,
+                    (_) => false,
+                  );
+              },
+              icon: const Icon(Icons.logout),
+              label: const Text('Keluar'),
+            ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppTheme.textLight,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1E293B),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEditButton(BuildContext context) {
-    return AppButton(
-      text: 'Edit Informasi Profil',
-      icon: Icons.edit_rounded,
-      onPressed: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Fitur edit profil siap digunakan.'),
-            backgroundColor: AppTheme.statusGreen,
-            behavior: SnackBarBehavior.floating,
-          ),
         );
       },
     );
-  }
-
-  Widget _buildLogoutButton(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton.icon(
-        icon: const Icon(Icons.logout_rounded, size: 20),
-        label: const Text(
-          'Keluar / Logout',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.red.shade600,
-          side: BorderSide(color: Colors.red.shade400, width: 1.5),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        onPressed: () {
-          Navigator.pushNamedAndRemoveUntil(
-            context,
-            AppRoutes.login,
-            (route) => false,
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildDisclaimer() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.amber.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.amber.shade200),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.info_outline_rounded, color: Colors.amber.shade800, size: 22),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              AppConstants.disclaimer,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: Colors.amber.shade900,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return Scaffold(
+      appBar: widget.showAppBar
+          ? AppBar(title: const Text('Profil pengguna'))
+          : null,
+      body: content,
     );
   }
 }
