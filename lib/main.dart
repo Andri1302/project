@@ -5,6 +5,7 @@ import 'firebase_options.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/routes/app_routes.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
@@ -44,7 +45,7 @@ class MediTrackApp extends StatelessWidget {
         color: const Color(0xFFF1F5F9),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
+            constraints: const BoxConstraints(maxWidth: 1280),
             child: child ?? const SizedBox.shrink(),
           ),
         ),

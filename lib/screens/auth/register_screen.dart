@@ -209,7 +209,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         const SizedBox(height: 18),
 
-        // 2. Tanggal Lahir
+        // 2. Email
+        _buildFieldRow(
+          icon: Icons.email_outlined,
+          label: 'Email',
+          child: _buildInputContainer(
+            child: TextField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autocorrect: false,
+              style: const TextStyle(fontSize: 13.5, color: _darkText),
+              decoration: _buildInputDecoration(
+                hint: 'Masukkan alamat email',
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // 3. Tanggal Lahir
         _buildFieldRow(
           icon: Icons.calendar_today_outlined,
           label: 'Tanggal Lahir',
