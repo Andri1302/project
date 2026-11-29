@@ -87,6 +87,10 @@
     "pharmacies": {
       ".read": "auth != null",
       ".write": "auth != null && auth.token.email === 'wteam9277@gmail.com'"
+    },
+    "payment_config": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'wteam9277@gmail.com'"
     }
   }
 }

@@ -12,7 +12,16 @@ class AdminConsultationsScreen extends StatelessWidget {
     if (!FirebaseService.isAdmin)
       return const Scaffold(body: Center(child: Text('Akses khusus admin.')));
     return Scaffold(
-      appBar: AppBar(title: const Text('Konsultasi masuk')),
+      appBar: AppBar(
+        title: const Text('Konsultasi masuk'),
+        actions: [
+          IconButton(
+            tooltip: 'Atur pembayaran',
+            onPressed: () => _editPaymentConfig(context),
+            icon: const Icon(Icons.payments_outlined),
+          ),
+        ],
+      ),
       body: StreamBuilder<DatabaseEvent>(
         stream: repo.watch('consultations'),
         builder: (context, snapshot) {
@@ -34,8 +43,23 @@ class AdminConsultationsScreen extends StatelessWidget {
           final rows = value is Map
               ? value.entries.toList().reversed.toList()
               : [];
+          rows.sort((a, b) {
+            final aData = Map<dynamic, dynamic>.from(a.value as Map);
+            final bData = Map<dynamic, dynamic>.from(b.value as Map);
+            final aWaiting = aData['statusPembayaran'] == 'menunggu_verifikasi' ? 0 : 1;
+            final bWaiting = bData['statusPembayaran'] == 'menunggu_verifikasi' ? 0 : 1;
+            return aWaiting.compareTo(bWaiting);
+          });
           if (rows.isEmpty)
-            return const Center(child: Text('Belum ada konsultasi masuk.'));
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Belum ada konsultasi di /consultations. Pengajuan user akan muncul di sini setelah tersimpan ke Realtime Database.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
           return ListView.builder(
             itemCount: rows.length,
             itemBuilder: (context, index) {
@@ -56,7 +80,9 @@ class AdminConsultationsScreen extends StatelessWidget {
                       Text(
                         '${item['doctorName']} | ${item['tanggalKonsultasi']} | Antrian ${item['nomorAntrian']}',
                       ),
+                      Text('Email: ${item['userEmail'] ?? '-'}'),
                       Text('Keluhan: ${item['keluhan']}'),
+                      Text('Biaya konsultasi: Rp ${item['biayaKonsultasi'] ?? 50000}'),
                       Text(
                         'Pembayaran: ${item['statusPembayaran']} | Antrian: ${item['statusAntrian']}',
                       ),
@@ -111,6 +137,57 @@ class AdminConsultationsScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _editPaymentConfig(BuildContext context) async {
+    final ref = FirebaseService.database.ref('payment_config/consultation');
+    final value = (await ref.get()).value;
+    final current = value is Map
+        ? Map<dynamic, dynamic>.from(value)
+        : <dynamic, dynamic>{};
+    final bank = TextEditingController(text: '${current['bankName'] ?? ''}');
+    final account = TextEditingController(text: '${current['accountNumber'] ?? ''}');
+    final holder = TextEditingController(text: '${current['accountName'] ?? ''}');
+    final qrUrl = TextEditingController(text: '${current['qrisImageUrl'] ?? ''}');
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Instruksi pembayaran konsultasi'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: bank, decoration: const InputDecoration(labelText: 'Nama bank')),
+              TextField(controller: account, decoration: const InputDecoration(labelText: 'Nomor rekening')),
+              TextField(controller: holder, decoration: const InputDecoration(labelText: 'Nama pemilik rekening')),
+              TextField(
+                controller: qrUrl,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(labelText: 'URL gambar QRIS asli (opsional)'),
+              ),
+              const SizedBox(height: 8),
+              const Text('Isi dengan rekening tujuan dan URL gambar QRIS resmi penerima. QR simulasi aplikasi tidak bisa dipindai untuk membayar.', style: TextStyle(fontSize: 12)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Simpan')),
+        ],
+      ),
+    );
+    if (save == true) {
+      await ref.set({
+        'bankName': bank.text.trim(),
+        'accountNumber': account.text.trim(),
+        'accountName': holder.text.trim(),
+        'qrisImageUrl': qrUrl.text.trim(),
+      });
+    }
+    bank.dispose();
+    account.dispose();
+    holder.dispose();
+    qrUrl.dispose();
   }
 
   Future<void> _doctorNote(

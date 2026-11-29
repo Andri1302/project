@@ -14,6 +14,19 @@ class _ConsultationsScreenState extends State<ConsultationsScreen> {
   final _repo = HealthcareRepository();
 
   Future<void> _showPayment(DatabaseReference ref) async {
+    dynamic paymentValue;
+    try {
+      paymentValue = (await FirebaseService.database
+              .ref('payment_config/consultation')
+              .get())
+          .value;
+    } catch (_) {
+      paymentValue = null;
+    }
+    final payment = paymentValue is Map
+        ? Map<dynamic, dynamic>.from(paymentValue)
+        : <dynamic, dynamic>{};
+    final qrUrl = '${payment['qrisImageUrl'] ?? ''}'.trim();
     var method = 'Transfer bank';
     final confirmed = await showDialog<bool>(
       context: context,
@@ -41,6 +54,30 @@ class _ConsultationsScreenState extends State<ConsultationsScreen> {
                   if (value != null) refresh(() => method = value);
                 },
               ),
+              if (method == 'Transfer bank' &&
+                  '${payment['accountNumber'] ?? ''}'.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text('${payment['bankName'] ?? 'Bank'}',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                SelectableText('${payment['accountNumber']}'),
+                Text('a.n. ${payment['accountName'] ?? '-'}'),
+              ] else if (method == 'QRIS' && qrUrl.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Center(
+                  child: Image.network(
+                    qrUrl,
+                    height: 200,
+                    width: 200,
+                    errorBuilder: (_, __, ___) => const Text('Gambar QRIS tidak dapat dimuat.'),
+                  ),
+                ),
+              ] else ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'Instruksi metode ini belum diatur admin. Konfirmasi di bawah hanya simulasi untuk pengujian lokal.',
+                  style: TextStyle(fontSize: 12, color: Colors.deepOrange),
+                ),
+              ],
               const SizedBox(height: 12),
               const Text(
                 'Pembayaran di aplikasi ini masih simulasi. Setelah dikonfirmasi, admin akan memeriksa pembayaran.',
