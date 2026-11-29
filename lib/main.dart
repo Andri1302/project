@@ -12,11 +12,9 @@ import 'package:device_preview/device_preview.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    if (kIsWeb) {
-      await Firebase.initializeApp(options: FirebaseOptionsConfig.web);
-    } else {
-      await Firebase.initializeApp();
-    }
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
   } catch (error) {
     runApp(
       MaterialApp(

@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "589226391911",
+    "firebase_url": "https://kesehatan-d9073-default-rtdb.firebaseio.com",
+    "project_id": "kesehatan-d9073",
+    "storage_bucket": "kesehatan-d9073.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:589226391911:android:e5ad7a7ef38f17499a97c2",
+        "android_client_info": {
+          "package_name": "com.example.kesehatan"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDxdxNMM5aqkgetWkCRDOP2ng6qNJcQDxA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
