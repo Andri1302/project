@@ -622,7 +622,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () {
-                    Navigator.pushNamed(context, AppRoutes.adminPharmacyQueue);
+                    Navigator.pushNamed(context, AppRoutes.adminPharmacies);
                   },
                 ),
                 const Divider(height: 1),

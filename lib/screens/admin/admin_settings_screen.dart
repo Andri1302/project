@@ -89,7 +89,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                       style: TextStyle(fontSize: 12)),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () {
-                    Navigator.pushNamed(context, AppRoutes.adminPharmacyQueue);
+                    Navigator.pushNamed(context, AppRoutes.adminPharmacies);
                   },
                 ),
                 const Divider(height: 1),

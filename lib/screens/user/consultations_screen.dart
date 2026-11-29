@@ -13,6 +13,76 @@ class ConsultationsScreen extends StatefulWidget {
 class _ConsultationsScreenState extends State<ConsultationsScreen> {
   final _repo = HealthcareRepository();
 
+  Future<void> _showPayment(DatabaseReference ref) async {
+    var method = 'Transfer bank';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refresh) => AlertDialog(
+          title: const Text('Pembayaran konsultasi'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Total yang harus dibayar'),
+              const SizedBox(height: 4),
+              const Text(
+                'Rp 50.000',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: method,
+                decoration: const InputDecoration(labelText: 'Metode'),
+                items: const ['Transfer bank', 'QRIS'].map((value) {
+                  return DropdownMenuItem(value: value, child: Text(value));
+                }).toList(),
+                onChanged: (value) {
+                  if (value != null) refresh(() => method = value);
+                },
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Pembayaran di aplikasi ini masih simulasi. Setelah dikonfirmasi, admin akan memeriksa pembayaran.',
+                style: TextStyle(fontSize: 12),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Kembali'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Konfirmasi pembayaran'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.update({
+        'metodePembayaran': method,
+        'statusPembayaran': 'menunggu_verifikasi',
+        'paymentSubmittedAt': ServerValue.timestamp,
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal mengirim konfirmasi: $error')),
+        );
+      }
+      return;
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Konfirmasi terkirim ke admin.')),
+      );
+    }
+  }
+
   Future<void> _newConsultation() async {
     final user = FirebaseService.auth.currentUser!;
     final profileValue =
@@ -84,23 +154,31 @@ class _ConsultationsScreenState extends State<ConsultationsScreen> {
     final dateText =
         '${chosenDate.day.toString().padLeft(2, '0')}-${chosenDate.month.toString().padLeft(2, '0')}-${chosenDate.year}';
     if (agreed == true && complaint.text.trim().isNotEmpty) {
-      await _repo.createConsultation({
-        'userId': user.uid,
-        'userName': profile['nama'] ?? user.displayName ?? '',
-        'userEmail': user.email ?? '',
-        'userPhone': profile['nomorTelepon'] ?? '',
-        'doctorName': doctor,
-        'spesialisasi': doctor.startsWith('Poli') ? doctor : 'Umum',
-        'keluhan': complaint.text.trim(),
-        'tanggalKonsultasi': dateText,
-        'biayaKonsultasi': 50000,
-        'metodePembayaran': '',
-        'buktiPembayaranUrl': '',
-        'statusPembayaran': 'belum_bayar',
-        'statusAntrian': 'menunggu_pembayaran',
-        'resepObat': <Map<String, dynamic>>[],
-        'catatanDokter': '',
-      });
+      try {
+        await _repo.createConsultation({
+          'userId': user.uid,
+          'userName': profile['nama'] ?? user.displayName ?? '',
+          'userEmail': user.email ?? '',
+          'userPhone': profile['nomorTelepon'] ?? '',
+          'doctorName': doctor,
+          'spesialisasi': doctor.startsWith('Poli') ? doctor : 'Umum',
+          'keluhan': complaint.text.trim(),
+          'tanggalKonsultasi': dateText,
+          'biayaKonsultasi': 50000,
+          'metodePembayaran': '',
+          'buktiPembayaranUrl': '',
+          'statusPembayaran': 'belum_bayar',
+          'statusAntrian': 'menunggu_pembayaran',
+          'resepObat': <Map<String, dynamic>>[],
+          'catatanDokter': '',
+        });
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Gagal menyimpan konsultasi: $error')),
+          );
+        }
+      }
     } else if (agreed == true && mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Keluhan wajib diisi.')));
@@ -168,15 +246,18 @@ class _ConsultationsScreenState extends State<ConsultationsScreen> {
                       if (!paid && data['statusPembayaran'] == 'belum_bayar')
                         Align(
                           alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: () async => _repo.db
-                                .child('consultations/${entry.key}')
-                                .update({
-                                  'metodePembayaran': 'Transfer bank',
-                                  'statusPembayaran': 'menunggu_verifikasi',
-                                }),
-                            child: const Text('Konfirmasi transfer Rp 50.000'),
+                          child: FilledButton.icon(
+                            onPressed: () => _showPayment(
+                              _repo.db.child('consultations/${entry.key}'),
+                            ),
+                            icon: const Icon(Icons.payment),
+                            label: const Text('Lihat pembayaran'),
                           ),
+                        ),
+                      if (data['statusPembayaran'] == 'menunggu_verifikasi')
+                        const Align(
+                          alignment: Alignment.centerRight,
+                          child: Chip(label: Text('Menunggu verifikasi admin')),
                         ),
                     ],
                   ),

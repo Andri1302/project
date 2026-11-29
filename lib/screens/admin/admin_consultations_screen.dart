@@ -17,7 +17,17 @@ class AdminConsultationsScreen extends StatelessWidget {
         stream: repo.watch('consultations'),
         builder: (context, snapshot) {
           if (snapshot.hasError)
-            return const Center(child: Text('Gagal memuat konsultasi.'));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Gagal memuat konsultasi dari Firebase Realtime Database. '
+                  'Pastikan akun admin memakai email ${FirebaseService.adminEmail} '
+                  'dan Rules sudah dipublikasikan.\n\n${snapshot.error}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
           if (!snapshot.hasData)
             return const Center(child: CircularProgressIndicator());
           final value = snapshot.data!.snapshot.value;

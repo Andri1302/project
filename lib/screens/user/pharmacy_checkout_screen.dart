@@ -17,10 +17,10 @@ class PharmacyCheckoutScreen extends StatefulWidget {
 }
 
 class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
-  final PharmacyQueueService _pharmacyService = PharmacyQueueService();
-
   String _selectedPaymentMethod = 'QRIS';
   late PharmacyModel _selectedPharmacy;
+  final List<PharmacyModel> _pharmacies = [];
+  bool _loadingPharmacies = true;
   bool _isProcessing = false;
 
   final List<PharmacyMedicineItem> _medicines = const [];
@@ -28,7 +28,37 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedPharmacy = _pharmacyService.pharmacies.first;
+    _loadPharmacies();
+  }
+
+  Future<void> _loadPharmacies() async {
+    try {
+      final value =
+          (await FirebaseService.database.ref('pharmacies').get()).value;
+      if (value is Map) {
+        for (final row in value.entries) {
+          final data = Map<dynamic, dynamic>.from(row.value as Map);
+          if (data['active'] == false) continue;
+          _pharmacies.add(
+            PharmacyModel(
+              id: '${row.key}',
+              name: '${data['name'] ?? 'Gerai'}',
+              address: '${data['address'] ?? ''}',
+              distance: '',
+              distanceMeters: 0,
+              operatingHours: '${data['operatingHours'] ?? ''}',
+              stockStatus: 'Hubungi gerai untuk stok',
+              hasAvailableStock: true,
+              phone: '${data['phone'] ?? ''}',
+            ),
+          );
+        }
+      }
+      if (_pharmacies.isNotEmpty) _selectedPharmacy = _pharmacies.first;
+    } catch (_) {
+      // Show the empty state when the catalog cannot be loaded.
+    }
+    if (mounted) setState(() => _loadingPharmacies = false);
   }
 
   void _showPharmacyPickerModal() {
@@ -70,9 +100,9 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
                 Expanded(
                   child: ListView.builder(
                     shrinkWrap: true,
-                    itemCount: _pharmacyService.pharmacies.length,
+                    itemCount: _pharmacies.length,
                     itemBuilder: (context, index) {
-                      final item = _pharmacyService.pharmacies[index];
+                      final item = _pharmacies[index];
                       final isSelected = _selectedPharmacy.id == item.id;
                       final isOutOfStock = !item.hasAvailableStock;
 
@@ -270,6 +300,20 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
     if (sub == null) {
       return const Scaffold(
         body: Center(child: Text('Pengajuan resep tidak ditemukan.')),
+      );
+    }
+    if (_loadingPharmacies) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_pharmacies.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Tebus Resep Farmasi')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('Belum ada gerai aktif. Silakan hubungi admin.'),
+          ),
+        ),
       );
     }
 

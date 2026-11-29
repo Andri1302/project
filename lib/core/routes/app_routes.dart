@@ -21,6 +21,7 @@ import '../../screens/admin/admin_profile_screen.dart';
 import '../../screens/admin/admin_settings_screen.dart';
 import '../../screens/admin/admin_medicines_screen.dart';
 import '../../screens/admin/admin_consultations_screen.dart';
+import '../../screens/admin/admin_pharmacies_screen.dart';
 import '../../screens/admin/admin_prescriptions_screen.dart';
 import '../../screens/user/pharmacy_checkout_screen.dart';
 import '../../screens/user/pharmacy_queue_status_screen.dart';
@@ -45,6 +46,7 @@ class AppRoutes {
   static const String adminSubmissionList = '/admin/submission-list';
   static const String adminSubmissionDetail = '/admin/submission-detail';
   static const String adminPharmacyQueue = '/admin/pharmacy-queue';
+  static const String adminPharmacies = '/admin/pharmacies';
   static const String adminProfile = '/admin/profile';
   static const String adminSettings = '/admin/settings';
   static const String adminMedicines = '/admin/medicines';
@@ -75,6 +77,7 @@ class AppRoutes {
     adminSubmissionList: (context) => const AdminSubmissionListScreen(),
     adminSubmissionDetail: (context) => const AdminSubmissionDetailScreen(),
     adminPharmacyQueue: (context) => const AdminPharmacyQueueScreen(),
+    adminPharmacies: (context) => const AdminPharmaciesScreen(),
     adminProfile: (context) => const AdminProfileScreen(),
     adminSettings: (context) => const AdminSettingsScreen(),
     adminMedicines: (context) => const AdminMedicinesScreen(),

@@ -35,6 +35,9 @@
         },
         "buktiPembayaranUrl": {
           ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.parent().child('statusPembayaran').val() === 'belum_bayar'))"
+        },
+        "paymentSubmittedAt": {
+          ".write": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (data.parent().child('userId').val() === auth.uid && data.parent().child('statusPembayaran').val() === 'belum_bayar'))"
         }
       },
       ".indexOn": ["userId", "statusAntrian", "createdAt"]
@@ -80,6 +83,10 @@
         ".write": "auth != null",
         ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() + 1 : 1)"
       }
+    },
+    "pharmacies": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'wteam9277@gmail.com'"
     }
   }
 }
