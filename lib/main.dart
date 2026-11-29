@@ -1,14 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_options.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/routes/app_routes.dart';
-
-import 'package:device_preview/device_preview.dart';
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
@@ -33,13 +29,7 @@ Future<void> main() async {
     );
     return;
   }
-  runApp(
-    DevicePreview(
-      // enabled: !kReleaseMode memastikan device preview hanya muncul saat masa development
-      enabled: !kReleaseMode,
-      builder: (context) => const MediTrackApp(),
-    ),
-  );
+  runApp(const MediTrackApp());
 }
 
 class MediTrackApp extends StatelessWidget {
@@ -50,8 +40,15 @@ class MediTrackApp extends StatelessWidget {
     return MaterialApp(
       title: 'MediTrack',
       debugShowCheckedModeBanner: false,
-      locale: DevicePreview.locale(context),
-      builder: DevicePreview.appBuilder,
+      builder: (context, child) => ColoredBox(
+        color: const Color(0xFFF1F5F9),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
+      ),
       theme: AppTheme.lightTheme,
       initialRoute: AppRoutes.splash,
       routes: AppRoutes.routes,

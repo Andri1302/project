@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../../core/routes/app_routes.dart';
 import '../../services/firebase_service.dart';
@@ -550,20 +551,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _register() async {
     final email = _emailController.text.trim();
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email) ||
-        !_phoneController.text.trim().contains(RegExp(r'^\d+$')) ||
-        _nameController.text.trim().isEmpty ||
-        email.isEmpty ||
-        _phoneController.text.trim().isEmpty ||
-        _dateOfBirthController.text.isEmpty ||
-        _passwordController.text.length < 6 ||
-        _passwordController.text != _confirmPasswordController.text) {
+    final phone = _phoneController.text.trim().replaceAll(
+      RegExp(r'[\s()-]'),
+      '',
+    );
+    String? validationMessage;
+    if (_nameController.text.trim().isEmpty) {
+      validationMessage = 'Nama lengkap wajib diisi.';
+    } else if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      validationMessage = 'Masukkan alamat email yang valid.';
+    } else if (phone.isNotEmpty &&
+        !RegExp(r'^\+?\d{8,15}$').hasMatch(phone)) {
+      validationMessage = 'Nomor telepon harus berisi 8–15 angka.';
+    } else if (_dateOfBirthController.text.isEmpty) {
+      validationMessage = 'Tanggal lahir wajib dipilih.';
+    } else if (_passwordController.text.length < 6) {
+      validationMessage = 'Kata sandi minimal 6 karakter.';
+    } else if (_passwordController.text != _confirmPasswordController.text) {
+      validationMessage = 'Konfirmasi kata sandi belum cocok.';
+    }
+    if (validationMessage != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Lengkapi data dengan benar. Kata sandi minimal 6 karakter dan harus sama.',
-          ),
-        ),
+        SnackBar(content: Text(validationMessage)),
       );
       return;
     }
@@ -575,16 +584,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
             password: _passwordController.text,
           );
       await credential.user!.updateDisplayName(_nameController.text.trim());
-      await FirebaseService.syncProfile(
-        user: credential.user!,
-        details: {
-          'nama': _nameController.text.trim(),
-          'nomorTelepon': _phoneController.text.trim(),
-          'tanggalLahir': _dateOfBirthController.text,
-          'jenisKelamin': _gender,
-          'alamat': '',
-        },
-      );
+      try {
+        await FirebaseService.syncProfile(
+          user: credential.user!,
+          details: {
+            'nama': _nameController.text.trim(),
+            'nomorTelepon': phone,
+            'tanggalLahir': _dateOfBirthController.text,
+            'jenisKelamin': _gender,
+            'alamat': '',
+          },
+        );
+      } on FirebaseException catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Akun sudah dibuat, tetapi profil gagal disimpan (${e.code}). Terapkan database.rules.json di Realtime Database.',
+              ),
+            ),
+          );
+          await FirebaseService.auth.signOut();
+        }
+        return;
+      }
       if (mounted)
         Navigator.pushNamedAndRemoveUntil(
           context,
@@ -596,14 +619,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       final alreadyExists = e.code == 'email-already-in-use';
+      final message = switch (e.code) {
+        'email-already-in-use' => 'Email sudah terdaftar. Silakan masuk.',
+        'operation-not-allowed' =>
+          'Pendaftaran email belum aktif. Aktifkan Email/Password di Firebase Authentication.',
+        'weak-password' => 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.',
+        'invalid-email' => 'Masukkan alamat email yang valid.',
+        'network-request-failed' =>
+          'Tidak dapat terhubung. Periksa koneksi internet lalu coba lagi.',
+        _ => e.message ?? 'Pendaftaran gagal (${e.code}).',
+      };
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            alreadyExists
-                ? 'Email sudah terdaftar. Silakan masuk.'
-                : e.message ?? 'Pendaftaran gagal.',
-          ),
-        ),
+        SnackBar(content: Text(message)),
       );
       if (alreadyExists)
         Navigator.pushReplacementNamed(context, AppRoutes.login);
