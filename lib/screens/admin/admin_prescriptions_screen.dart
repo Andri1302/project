@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../services/firebase_service.dart';
 import '../../services/healthcare_repository.dart';
 import '../../core/utils/formatters.dart';
+import '../../services/database_notifications.dart';
 
 class AdminPrescriptionsScreen extends StatelessWidget {
   const AdminPrescriptionsScreen({super.key});
@@ -75,8 +76,7 @@ class AdminPrescriptionsScreen extends StatelessWidget {
                             Wrap(
                               children: [
                                 OutlinedButton(
-                                  onPressed: () =>
-                                      ref.update({'statusPembayaran': 'lunas'}),
+                                  onPressed: () => _approvePayment(context, ref, item),
                                   child: const Text('Setujui pembayaran'),
                                 ),
                                 OutlinedButton(
@@ -87,26 +87,11 @@ class AdminPrescriptionsScreen extends StatelessWidget {
                                 ),
                               ],
                             ),
-                          if (item['statusPembayaran'] == 'lunas')
+                          if (item['statusPembayaran'] == 'lunas' &&
+                              (int.tryParse('${item['nomorAntrian'] ?? 0}') ?? 0) == 0)
                             OutlinedButton(
-                              onPressed: () => ref.update({
-                                'statusResep': 'diproses_apotek',
-                              }),
-                              child: const Text('Proses di apotek'),
-                            ),
-                          if (item['statusResep'] == 'diproses_apotek')
-                            OutlinedButton(
-                              onPressed: () => ref.update({
-                                'statusResep': 'siap_diambil_atau_dikirim',
-                              }),
-                              child: const Text('Siap diambil / dikirim'),
-                            ),
-                          if (item['statusResep'] ==
-                              'siap_diambil_atau_dikirim')
-                            OutlinedButton(
-                              onPressed: () =>
-                                  ref.update({'statusResep': 'selesai'}),
-                              child: const Text('Tandai selesai'),
+                              onPressed: () => _approvePayment(context, ref, item),
+                              child: const Text('Buat antrean obat'),
                             ),
                         ],
                       ),
@@ -119,6 +104,59 @@ class AdminPrescriptionsScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _approvePayment(
+    BuildContext context,
+    DatabaseReference ref,
+    Map<dynamic, dynamic> item,
+  ) async {
+    try {
+      final queueNumber = await HealthcareRepository().nextDailyQueueNumber();
+      final id = ref.key!;
+      final uid = '${item['userId']}';
+      final status = 'Menunggu';
+      final updates = <String, Object?>{
+        'uploaded_prescriptions/$id/statusPembayaran': 'lunas',
+        'uploaded_prescriptions/$id/statusResep': 'diproses_apotek',
+        'uploaded_prescriptions/$id/nomorAntrian': queueNumber,
+        'uploaded_prescriptions/$id/statusAntrian': status,
+        'uploaded_prescriptions/$id/paymentVerifiedAt': ServerValue.timestamp,
+        'pharmacy_queue/$id': {
+          'sourceType': 'prescription',
+          'sourceId': id,
+          'prescriptionId': id,
+          'userId': uid,
+          'userName': item['userName'] ?? '',
+          'userEmail': item['userEmail'] ?? '',
+          'userPhone': item['userPhone'] ?? '',
+          'alamatPengiriman': item['alamatPengiriman'] ?? '',
+          'pharmacyName': item['pharmacyName'] ?? '',
+          'pharmacyAddress': item['pharmacyAddress'] ?? '',
+          'nomorAntrian': queueNumber,
+          'rincianObat': item['rincianObat'] ?? [],
+          'status': status,
+          'createdAt': ServerValue.timestamp,
+          'updatedAt': ServerValue.timestamp,
+        },
+      };
+      await FirebaseService.database.ref().update(updates);
+      try {
+        await DatabaseNotifications.forUser(
+          uid,
+          title: 'Pembayaran disetujui, antrean dibuat',
+          message: 'Nomor antrean pengambilan obat Anda: $queueNumber.',
+          type: 'queue',
+          recordId: id,
+        );
+      } catch (_) {}
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menyetujui dan membuat antrean: $error')),
+        );
+      }
+    }
   }
 
   Future<void> _price(BuildContext context, DatabaseReference ref) async {
@@ -137,6 +175,9 @@ class AdminPrescriptionsScreen extends StatelessWidget {
     if (catalog.isEmpty || !context.mounted) return;
     var selectedId = catalog.first.key;
     final quantity = TextEditingController(text: '1');
+    final expiry = TextEditingController(
+      text: '${catalog.first.value['tanggalKadaluwarsa'] ?? ''}',
+    );
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -160,12 +201,21 @@ class AdminPrescriptionsScreen extends StatelessWidget {
                       ),
                     )
                     .toList(),
-                onChanged: (value) => refresh(() => selectedId = value!),
+                onChanged: (value) => refresh(() {
+                  selectedId = value!;
+                  expiry.text = '${catalog.firstWhere((entry) => entry.key == value).value['tanggalKadaluwarsa'] ?? ''}';
+                }),
               ),
               TextField(
                 controller: quantity,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(labelText: 'Jumlah'),
+              ),
+              TextField(
+                controller: expiry,
+                decoration: const InputDecoration(
+                  labelText: 'Tanggal kedaluwarsa (YYYY-MM-DD)',
+                ),
               ),
             ],
           ),
@@ -178,6 +228,14 @@ class AdminPrescriptionsScreen extends StatelessWidget {
               onPressed: () async {
                 final count = int.tryParse(quantity.text);
                 if (count == null || count <= 0) return;
+                if (DateTime.tryParse(expiry.text.trim()) == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Isi tanggal kedaluwarsa dengan format YYYY-MM-DD.'),
+                    ),
+                  );
+                  return;
+                }
                 final medicine = catalog
                     .firstWhere((entry) => entry.key == selectedId)
                     .value;
@@ -192,6 +250,7 @@ class AdminPrescriptionsScreen extends StatelessWidget {
                       'jumlah': count,
                       'hargaSatuan': unitPrice,
                       'catatan': '',
+                      'tanggalKadaluwarsa': expiry.text.trim(),
                     },
                   ],
                   'statusResep': 'siap_dibayar',
@@ -206,5 +265,6 @@ class AdminPrescriptionsScreen extends StatelessWidget {
       ),
     );
     quantity.dispose();
+    expiry.dispose();
   }
 }

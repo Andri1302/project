@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/firebase_service.dart';
 import '../../services/healthcare_repository.dart';
+import '../../services/database_notifications.dart';
 
 class AdminConsultationsScreen extends StatelessWidget {
   const AdminConsultationsScreen({super.key});
@@ -77,6 +78,10 @@ class AdminConsultationsScreen extends StatelessWidget {
                         '${item['userName']} • ${item['userPhone']}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
+                      Text('Nama pasien: ${item['userName'] ?? item['nama'] ?? 'Belum diisi'}'),
+                      Text('Nomor telepon: ${item['userPhone'] ?? item['nomorTelepon'] ?? '-'}'),
+                      if (item['nomorAntrianFarmasi'] != null)
+                        Text('Antrean obat: ${item['nomorAntrianFarmasi']}'),
                       Text(
                         '${item['doctorName']} | ${item['tanggalKonsultasi']} | Antrian ${item['nomorAntrian']}',
                       ),
@@ -90,18 +95,38 @@ class AdminConsultationsScreen extends StatelessWidget {
                         Wrap(
                           children: [
                             TextButton(
-                              onPressed: () => ref.update({
-                                'statusPembayaran': 'lunas',
-                                'statusAntrian': 'dalam_antrian',
-                              }),
+                              onPressed: () => _setConsultationPayment(
+                                context,
+                                ref,
+                                item,
+                                approved: true,
+                              ),
                               child: const Text('Setujui pembayaran'),
                             ),
                             TextButton(
-                              onPressed: () =>
-                                  ref.update({'statusPembayaran': 'ditolak'}),
+                              onPressed: () => _setConsultationPayment(
+                                context,
+                                ref,
+                                item,
+                                approved: false,
+                              ),
                               child: const Text('Tolak pembayaran'),
                             ),
                           ],
+                        ),
+                      if (item['statusPembayaran'] == 'lunas' &&
+                          item['resepObat'] is List &&
+                          (item['resepObat'] as List).isNotEmpty &&
+                          item['pharmacyQueueId'] == null)
+                        TextButton.icon(
+                          onPressed: () => _setConsultationPayment(
+                            context,
+                            ref,
+                            item,
+                            approved: true,
+                          ),
+                          icon: const Icon(Icons.local_pharmacy_outlined),
+                          label: const Text('Kirim obat ke antrean farmasi'),
                         ),
                       Wrap(
                         spacing: 8,
@@ -121,6 +146,7 @@ class AdminConsultationsScreen extends StatelessWidget {
                               context,
                               ref,
                               '${item['catatanDokter'] ?? ''}',
+                              item,
                             ),
                             child: const Text('Catatan / resep'),
                           ),
@@ -190,10 +216,67 @@ class AdminConsultationsScreen extends StatelessWidget {
     qrUrl.dispose();
   }
 
+  Future<void> _setConsultationPayment(
+    BuildContext context,
+    DatabaseReference ref,
+    Map<dynamic, dynamic> item, {
+    required bool approved,
+  }) async {
+    try {
+      await ref.update({
+        'statusPembayaran': approved ? 'lunas' : 'ditolak',
+        if (approved) 'statusAntrian': 'dalam_antrian',
+      });
+      var queueNumber = item['nomorAntrianFarmasi'];
+      if (approved &&
+          item['resepObat'] is List &&
+          (item['resepObat'] as List).isNotEmpty &&
+          item['pharmacyQueueId'] == null) {
+        final uid = '${item['userId']}';
+        queueNumber = await HealthcareRepository().nextDailyQueueNumber();
+        final queueId = 'consult_${ref.key}';
+        await FirebaseService.database.ref().update({
+          'consultations/${ref.key}/pharmacyQueueId': queueId,
+          'consultations/${ref.key}/nomorAntrianFarmasi': queueNumber,
+          'pharmacy_queue/$queueId': {
+            'sourceType': 'consultation',
+            'sourceId': ref.key,
+            'userId': uid,
+            'userName': item['userName'] ?? '',
+            'userEmail': item['userEmail'] ?? '',
+            'userPhone': item['userPhone'] ?? '',
+            'nomorAntrian': queueNumber,
+            'rincianObat': item['resepObat'],
+            'status': 'Menunggu',
+            'createdAt': ServerValue.timestamp,
+          },
+        });
+      }
+      try {
+        await DatabaseNotifications.forUser(
+          '${item['userId']}',
+          title: approved ? 'Pembayaran konsultasi disetujui' : 'Pembayaran konsultasi ditolak',
+          message: approved
+              ? 'Pembayaran disetujui. Nomor antrean konsultasi Anda ${item['nomorAntrian'] ?? '-'}${queueNumber == null ? '' : ' dan antrean obat $queueNumber'}.'
+              : 'Silakan periksa pembayaran dan hubungi admin.',
+          type: 'consultation',
+          recordId: ref.key,
+        );
+      } catch (_) {}
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memperbarui pembayaran: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _doctorNote(
     BuildContext context,
     DatabaseReference ref,
     String current,
+    Map<dynamic, dynamic> consultation,
   ) async {
     final catalogValue =
         (await FirebaseService.database.ref('medicines').get()).value;
@@ -209,7 +292,8 @@ class AdminConsultationsScreen extends StatelessWidget {
         : <MapEntry<String, Map<dynamic, dynamic>>>[];
     final controller = TextEditingController(text: current);
     final quantity = TextEditingController(text: '1');
-    var selectedId = catalog.isEmpty ? null : catalog.first.key;
+    String? selectedId;
+    final expiry = TextEditingController();
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -240,13 +324,24 @@ class AdminConsultationsScreen extends StatelessWidget {
                         ),
                       )
                       .toList(),
-                  onChanged: (value) => refresh(() => selectedId = value),
+                  onChanged: (value) => refresh(() {
+                    selectedId = value;
+                    expiry.text = '${catalog.firstWhere((entry) => entry.key == value).value['tanggalKadaluwarsa'] ?? ''}';
+                  }),
                 ),
-                TextField(
-                  controller: quantity,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Jumlah'),
-                ),
+                if (selectedId != null) ...[
+                  TextField(
+                    controller: quantity,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Jumlah'),
+                  ),
+                  TextField(
+                    controller: expiry,
+                    decoration: const InputDecoration(
+                      labelText: 'Kedaluwarsa obat (YYYY-MM-DD)',
+                    ),
+                  ),
+                ],
               ],
             ],
           ),
@@ -263,6 +358,12 @@ class AdminConsultationsScreen extends StatelessWidget {
                 if (selectedId != null) {
                   final count = int.tryParse(quantity.text);
                   if (count == null || count <= 0) return;
+                  if (DateTime.tryParse(expiry.text.trim()) == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Isi tanggal kedaluwarsa obat dengan format YYYY-MM-DD.')),
+                    );
+                    return;
+                  }
                   final medicine = catalog
                       .firstWhere((entry) => entry.key == selectedId)
                       .value;
@@ -274,10 +375,44 @@ class AdminConsultationsScreen extends StatelessWidget {
                       'jumlah': count,
                       'hargaSatuan': medicine['harga'],
                       'catatan': '',
+                      'tanggalKadaluwarsa': expiry.text.trim(),
                     },
                   ];
                 }
                 await ref.update(update);
+                if (selectedId != null &&
+                    consultation['statusPembayaran'] == 'lunas' &&
+                    consultation['pharmacyQueueId'] == null) {
+                  final uid = '${consultation['userId']}';
+                  final queueNumber =
+                      await HealthcareRepository().nextDailyQueueNumber();
+                  final queueId = 'consult_${ref.key}';
+                  await FirebaseService.database.ref().update({
+                    'consultations/${ref.key}/pharmacyQueueId': queueId,
+                    'consultations/${ref.key}/nomorAntrianFarmasi': queueNumber,
+                    'pharmacy_queue/$queueId': {
+                      'sourceType': 'consultation',
+                      'sourceId': ref.key,
+                      'userId': uid,
+                      'userName': consultation['userName'] ?? '',
+                      'userEmail': consultation['userEmail'] ?? '',
+                      'userPhone': consultation['userPhone'] ?? '',
+                      'nomorAntrian': queueNumber,
+                      'rincianObat': update['resepObat'],
+                      'status': 'Menunggu',
+                      'createdAt': ServerValue.timestamp,
+                    },
+                  });
+                  try {
+                    await DatabaseNotifications.forUser(
+                      uid,
+                      title: 'Resep dan antrean obat tersedia',
+                      message: 'Nomor antrean farmasi Anda: $queueNumber.',
+                      type: 'queue',
+                      recordId: queueId,
+                    );
+                  } catch (_) {}
+                }
                 if (dialogContext.mounted) Navigator.pop(dialogContext);
               },
               child: const Text('Simpan'),
@@ -288,5 +423,6 @@ class AdminConsultationsScreen extends StatelessWidget {
     );
     controller.dispose();
     quantity.dispose();
+    expiry.dispose();
   }
 }

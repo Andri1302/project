@@ -43,6 +43,7 @@ class SubmissionModel {
       _ => rawPayment.isEmpty ? 'Belum Ada Pembayaran' : rawPayment,
     };
     final createdAt = data['createdAt'];
+    final queueNumber = data['nomorAntrian'];
     final date = createdAt is num
         ? DateTime.fromMillisecondsSinceEpoch(createdAt.toInt())
               .toIso8601String()
@@ -60,7 +61,9 @@ class SubmissionModel {
       submissionDate: date,
       paymentStatus: paymentStatus,
       rejectionReason: data['rejectionReason']?.toString(),
-      queueId: data['nomorAntrian']?.toString(),
+      queueId: queueNumber == null || int.tryParse('$queueNumber') == 0
+          ? null
+          : queueNumber.toString(),
       totalAmount: (data['totalTagihan'] as num?)?.toDouble() ?? 0,
       fileName: data['fileName']?.toString(),
       fileSize: data['fileSize']?.toString(),

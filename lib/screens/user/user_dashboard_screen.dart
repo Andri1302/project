@@ -4,6 +4,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
 import '../../services/pharmacy_queue_service.dart';
 import '../../widgets/notification_modal.dart';
+import 'package:firebase_database/firebase_database.dart';
 import '../../services/firebase_service.dart';
 // Embedded views for persistent bottom navigation
 import 'medicine_list_screen.dart';
@@ -104,26 +105,27 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                           size: 20,
                         ),
                       ),
-                      if (_pharmacyService.getUserUnreadCount() > 0)
-                        Positioned(
-                          top: -2,
-                          right: 14,
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
-                              color: _primaryPinkRed,
-                              shape: BoxShape.circle,
+                      StreamBuilder<DatabaseEvent>(
+                        stream: FirebaseService.database
+                            .ref('users/${FirebaseService.auth.currentUser!.uid}/notifications')
+                            .onValue,
+                        builder: (context, snapshot) {
+                          final value = snapshot.data?.snapshot.value;
+                          final unread = value is Map
+                              ? value.values.where((item) => item is Map && item['isRead'] != true).length
+                              : 0;
+                          if (unread == 0) return const SizedBox.shrink();
+                          return Positioned(
+                            top: -2,
+                            right: 14,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(color: _primaryPinkRed, shape: BoxShape.circle),
+                              child: Text('$unread', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
                             ),
-                            child: Text(
-                              '${_pharmacyService.getUserUnreadCount()}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
+                          );
+                        },
+                      ),
                     ],
                   ),
                 ),
@@ -156,8 +158,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
   }
 
   Widget _buildHomeContent() {
-    final activeQueue = _pharmacyService.currentActiveQueue;
-
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       child: Column(
@@ -170,10 +170,10 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
           _buildPostConsultationCard(),
           const SizedBox(height: 16),
 
-          if (activeQueue != null) ...[
-            _buildPharmacyQueueCard(activeQueue),
-            const SizedBox(height: 22),
-          ],
+          _buildLatestConsultationCard(),
+          _buildLatestPrescriptionCard(),
+
+          _buildRealtimeQueueCard(),
 
           // Section 1: Pengingat
           const Text(
@@ -213,6 +213,106 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
           const SizedBox(height: 24),
         ],
       ),
+    );
+  }
+
+  Widget _buildRealtimeQueueCard() {
+    final uid = FirebaseService.auth.currentUser!.uid;
+    return StreamBuilder<DatabaseEvent>(
+      stream: FirebaseService.database
+          .ref('pharmacy_queue')
+          .orderByChild('userId')
+          .equalTo(uid)
+          .onValue,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData || snapshot.data!.snapshot.value is! Map) {
+          return const SizedBox.shrink();
+        }
+        final entries = (snapshot.data!.snapshot.value as Map).entries.toList();
+        final rows = entries
+            .map((entry) => Map<dynamic, dynamic>.from(entry.value as Map))
+            .where((item) => item['status'] != 'Selesai')
+            .toList()
+          ..sort((a, b) =>
+              ((b['createdAt'] as num?)?.toInt() ?? 0)
+                  .compareTo((a['createdAt'] as num?)?.toInt() ?? 0));
+        if (rows.isEmpty) return const SizedBox.shrink();
+        final item = rows.first;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 20),
+          child: Card(
+            child: ListTile(
+              leading: const Icon(Icons.local_pharmacy_outlined),
+              title: Text('Antrean obat ${item['nomorAntrian'] ?? '-'}'),
+              subtitle: Text('Status: ${item['status'] ?? 'Menunggu'}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pushNamed(context, AppRoutes.pharmacyQueueStatus),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLatestConsultationCard() {
+    final uid = FirebaseService.auth.currentUser!.uid;
+    return StreamBuilder<DatabaseEvent>(
+      stream: FirebaseService.database
+          .ref('consultations')
+          .orderByChild('userId')
+          .equalTo(uid)
+          .onValue,
+      builder: (context, snapshot) {
+        final value = snapshot.data?.snapshot.value;
+        if (value is! Map || value.isEmpty) return const SizedBox.shrink();
+        final rows = value.entries.toList()
+          ..sort((a, b) {
+            final aData = Map<dynamic, dynamic>.from(a.value as Map);
+            final bData = Map<dynamic, dynamic>.from(b.value as Map);
+            return ((bData['createdAt'] as num?)?.toInt() ?? 0)
+                .compareTo((aData['createdAt'] as num?)?.toInt() ?? 0);
+          });
+        final item = Map<dynamic, dynamic>.from(rows.first.value as Map);
+        return Card(
+          child: ListTile(
+            leading: const Icon(Icons.medical_services_outlined),
+            title: Text('Konsultasi ${item['doctorName'] ?? ''}'),
+            subtitle: Text('Pembayaran: ${item['statusPembayaran'] ?? '-'} • Antrean ${item['nomorAntrian'] ?? '-'}'),
+            onTap: () => Navigator.pushNamed(context, AppRoutes.consultations),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLatestPrescriptionCard() {
+    final uid = FirebaseService.auth.currentUser!.uid;
+    return StreamBuilder<DatabaseEvent>(
+      stream: FirebaseService.database
+          .ref('uploaded_prescriptions')
+          .orderByChild('userId')
+          .equalTo(uid)
+          .onValue,
+      builder: (context, snapshot) {
+        final value = snapshot.data?.snapshot.value;
+        if (value is! Map || value.isEmpty) return const SizedBox.shrink();
+        final rows = value.entries.toList()
+          ..sort((a, b) {
+            final aData = Map<dynamic, dynamic>.from(a.value as Map);
+            final bData = Map<dynamic, dynamic>.from(b.value as Map);
+            return ((bData['createdAt'] as num?)?.toInt() ?? 0)
+                .compareTo((aData['createdAt'] as num?)?.toInt() ?? 0);
+          });
+        final item = Map<dynamic, dynamic>.from(rows.first.value as Map);
+        return Card(
+          child: ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: const Text('Pengajuan resep terbaru'),
+            subtitle: Text('Resep: ${item['statusResep'] ?? '-'} • Pembayaran: ${item['statusPembayaran'] ?? '-'}'),
+            onTap: () => setState(() => _currentIndex = 3),
+          ),
+        );
+      },
     );
   }
 

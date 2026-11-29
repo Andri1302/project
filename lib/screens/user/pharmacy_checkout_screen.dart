@@ -7,6 +7,7 @@ import '../../models/submission_model.dart';
 import '../../models/pharmacy_model.dart';
 import '../../services/pharmacy_queue_service.dart';
 import '../../services/firebase_service.dart';
+import '../../services/database_notifications.dart';
 import '../../widgets/app_icon_button.dart';
 
 class PharmacyCheckoutScreen extends StatefulWidget {
@@ -268,6 +269,15 @@ class _PharmacyCheckoutScreenState extends State<PharmacyCheckoutScreen> {
             'pharmacyName': _selectedPharmacy.name,
             'pharmacyAddress': _selectedPharmacy.address,
           });
+      try {
+        await DatabaseNotifications.forAdmin(
+          senderUid: submission.userId,
+          title: 'Pembayaran resep menunggu verifikasi',
+          message: '${submission.userName} mengirim pembayaran resep.',
+          type: 'prescription',
+          recordId: submission.id,
+        );
+      } catch (_) {}
     } catch (error) {
       if (mounted) {
         setState(() => _isProcessing = false);

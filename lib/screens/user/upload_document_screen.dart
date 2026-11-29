@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import '../../services/firebase_service.dart';
 import '../../services/healthcare_repository.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/routes/app_routes.dart';
+import '../../models/submission_model.dart';
 
 class UploadDocumentScreen extends StatefulWidget {
   const UploadDocumentScreen({super.key});
@@ -179,15 +181,14 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
                               item['statusResep'] == 'siap_dibayar' &&
                                   item['statusPembayaran'] == 'belum_bayar'
                               ? TextButton(
-                                  onPressed: () => _repo.db
-                                      .child(
-                                        'uploaded_prescriptions/${row.key}',
-                                      )
-                                      .update({
-                                        'metodePembayaran': 'Transfer bank',
-                                        'statusPembayaran':
-                                            'menunggu_verifikasi',
-                                      }),
+                                  onPressed: () => Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.pharmacyCheckout,
+                                    arguments: SubmissionModel.fromDatabase(
+                                      '${row.key}',
+                                      item,
+                                    ),
+                                  ),
                                   child: const Text('Konfirmasi bayar'),
                                 )
                               : null,

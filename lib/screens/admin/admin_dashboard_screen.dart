@@ -3,7 +3,6 @@ import 'package:firebase_database/firebase_database.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/routes/app_routes.dart';
-import '../../services/pharmacy_queue_service.dart';
 import '../../services/firebase_service.dart';
 import '../../models/submission_model.dart';
 import '../../widgets/submission_card.dart';
@@ -19,23 +18,6 @@ class AdminDashboardScreen extends StatefulWidget {
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   int _selectedIndex = 0;
-  final PharmacyQueueService _pharmacyService = PharmacyQueueService();
-
-  @override
-  void initState() {
-    super.initState();
-    _pharmacyService.addListener(_onUpdate);
-  }
-
-  void _onUpdate() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void dispose() {
-    _pharmacyService.removeListener(_onUpdate);
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,26 +64,30 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       showNotificationModal(context, role: 'admin'),
                   tooltip: 'Notifikasi Admin',
                 ),
-                if (_pharmacyService.getAdminUnreadCount() > 0)
-                  Positioned(
-                    top: 2,
-                    right: 2,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                        color: AppTheme.primaryRed,
-                        shape: BoxShape.circle,
+                StreamBuilder<DatabaseEvent>(
+                  stream: FirebaseService.database.ref('admin_notifications').onValue,
+                  builder: (context, snapshot) {
+                    final raw = snapshot.data?.snapshot.value;
+                    var unread = 0;
+                    if (raw is Map) {
+                      for (final owner in raw.values) {
+                        if (owner is Map) {
+                          unread += owner.values.where((item) => item is Map && item['isRead'] != true).length;
+                        }
+                      }
+                    }
+                    if (unread == 0) return const SizedBox.shrink();
+                    return Positioned(
+                      top: 2,
+                      right: 2,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(color: AppTheme.primaryRed, shape: BoxShape.circle),
+                        child: Text('$unread', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
                       ),
-                      child: Text(
-                        '${_pharmacyService.getAdminUnreadCount()}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -204,13 +190,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 color: AppTheme.primaryRed,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(
-                '${_pharmacyService.queueItems.length}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                ),
+              child: StreamBuilder<DatabaseEvent>(
+                stream: FirebaseService.database.ref('pharmacy_queue').onValue,
+                builder: (context, snapshot) {
+                  final value = snapshot.data?.snapshot.value;
+                  final count = value is Map ? value.length : 0;
+                  return Text(
+                    '$count',
+                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                  );
+                },
               ),
             ),
             onTap: () {
@@ -267,102 +256,126 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _buildDashboardContent() {
     return StreamBuilder<DatabaseEvent>(
-      stream: FirebaseService.database.ref('uploaded_prescriptions').onValue,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return const Center(child: Text('Gagal memuat dashboard Firebase.'));
+      stream: FirebaseService.database.ref('consultations').onValue,
+      builder: (context, consultSnapshot) {
+        if (consultSnapshot.hasError) {
+          return Center(child: Text('Gagal memuat konsultasi: ${consultSnapshot.error}'));
         }
-        if (!snapshot.hasData) {
+        if (!consultSnapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
-        final value = snapshot.data!.snapshot.value;
-        final rows = value is Map ? value.entries.toList() : [];
-        final submissions = rows.reversed.map((row) {
-          return SubmissionModel.fromDatabase(
-            '${row.key}',
-            Map<dynamic, dynamic>.from(row.value as Map),
-          );
-        }).toList();
-        final waitingCount = submissions
-            .where((item) => item.status == 'Menunggu Validasi Admin')
-            .length;
-        final approvedCount = submissions
-            .where(
-              (item) =>
-                  item.status == 'Aman' || item.status == 'Resep Disetujui',
-            )
-            .length;
-
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // SPECIAL FEATURE: ADMIN PHARMACY QUEUE CARD
-              _buildPharmacyQueueManagementBanner(0, 0),
-              const SizedBox(height: 18),
-
-              _buildStatsGrid(
-                total: submissions.length,
-                waiting: waitingCount,
-                approved: approvedCount,
-              ),
-              const SizedBox(height: 24),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Pengajuan Resep Masuk',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                  // Icon-only navigation action button
-                  AppIconButton(
-                    icon: Icons.arrow_forward_rounded,
-                    size: 36,
-                    iconSize: 18,
-                    backgroundColor: AppTheme.primaryRed.withOpacity(0.1),
-                    iconColor: AppTheme.primaryRed,
-                    onPressed: () {
-                      Navigator.pushNamed(
-                        context,
-                        AppRoutes.adminSubmissionList,
-                      );
-                    },
-                    tooltip: 'Lihat Semua Pengajuan',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              ...submissions
-                  .take(3)
-                  .map(
-                    (submission) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: SubmissionCard(
-                        submission: submission,
-                        onTap: () {
-                          Navigator.pushNamed(
+        final consultValue = consultSnapshot.data!.snapshot.value;
+        final consultRows = consultValue is Map ? consultValue.entries.toList() : [];
+        final consultations = consultRows
+            .map((row) => Map<dynamic, dynamic>.from(row.value as Map))
+            .toList();
+        return StreamBuilder<DatabaseEvent>(
+          stream: FirebaseService.database.ref('uploaded_prescriptions').onValue,
+          builder: (context, prescriptionSnapshot) {
+            if (prescriptionSnapshot.hasError) {
+              return Center(child: Text('Gagal memuat resep: ${prescriptionSnapshot.error}'));
+            }
+            if (!prescriptionSnapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final prescriptionValue = prescriptionSnapshot.data!.snapshot.value;
+            final prescriptionRows = prescriptionValue is Map
+                ? prescriptionValue.entries.toList()
+                : [];
+            final submissions = prescriptionRows.reversed.map((row) {
+              return SubmissionModel.fromDatabase(
+                '${row.key}',
+                Map<dynamic, dynamic>.from(row.value as Map),
+              );
+            }).toList();
+            return StreamBuilder<DatabaseEvent>(
+              stream: FirebaseService.database.ref('pharmacy_queue').onValue,
+              builder: (context, queueSnapshot) {
+                if (queueSnapshot.hasError) {
+                  return Center(child: Text('Gagal memuat antrean: ${queueSnapshot.error}'));
+                }
+                if (!queueSnapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final queueValue = queueSnapshot.data!.snapshot.value;
+                final queueRows = queueValue is Map ? queueValue.values : const [];
+                final queues = queueRows
+                    .whereType<Map>()
+                    .map((row) => Map<dynamic, dynamic>.from(row))
+                    .toList();
+                final waiting = consultations.where((item) =>
+                    item['statusPembayaran'] == 'menunggu_verifikasi' ||
+                    item['statusPembayaran'] == 'belum_bayar').length;
+                final waitingQueue = queues.where((item) => item['status'] == 'Menunggu').length;
+                final readyQueue = queues.where((item) => item['status'] == 'Siap diambil').length;
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildPharmacyQueueManagementBanner(waitingQueue, readyQueue, queues.length),
+                      const SizedBox(height: 18),
+                      _buildStatsGrid(
+                        total: consultations.length,
+                        waiting: waiting,
+                        approved: consultations.where((item) => item['statusPembayaran'] == 'lunas').length,
+                        queueCount: queues.length,
+                      ),
+                      const SizedBox(height: 24),
+                      const Text('Konsultasi terbaru', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 12),
+                      ...consultations.reversed.take(3).map((item) => Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.medical_services_outlined),
+                          title: Text('${item['userName'] ?? 'User belum diketahui'}'),
+                          subtitle: Text('${item['doctorName'] ?? '-'} • ${item['statusPembayaran'] ?? '-'} • Antrean ${item['nomorAntrian'] ?? '-'}'),
+                          onTap: () => Navigator.pushNamed(context, AppRoutes.adminConsultations),
+                        ),
+                      )),
+                      const SizedBox(height: 18),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Pengajuan resep terbaru', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                          AppIconButton(
+                            icon: Icons.arrow_forward_rounded,
+                            size: 36,
+                            iconSize: 18,
+                            backgroundColor: AppTheme.primaryRed.withOpacity(0.1),
+                            iconColor: AppTheme.primaryRed,
+                            onPressed: () => Navigator.pushNamed(context, AppRoutes.adminPrescriptions),
+                            tooltip: 'Lihat semua resep',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ...submissions.take(3).map((submission) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: SubmissionCard(
+                          submission: submission,
+                          onTap: () => Navigator.pushNamed(
                             context,
                             AppRoutes.adminSubmissionDetail,
                             arguments: submission,
-                          );
-                        },
-                      ),
-                    ),
+                          ),
+                        ),
+                      )),
+                    ],
                   ),
-            ],
-          ),
+                );
+              },
+            );
+          },
         );
       },
     );
   }
 
-  Widget _buildPharmacyQueueManagementBanner(int waitingCount, int readyCount) {
+  Widget _buildPharmacyQueueManagementBanner(
+    int waitingCount,
+    int readyCount,
+    int totalCount,
+  ) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -449,7 +462,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
               _buildQueuePill(
                 'Total Antrian',
-                '${_pharmacyService.queueItems.length}',
+                '$totalCount',
                 Colors.white,
               ),
             ],
@@ -482,6 +495,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     required int total,
     required int waiting,
     required int approved,
+    required int queueCount,
   }) {
     return GridView.count(
       crossAxisCount: 2,
@@ -492,26 +506,26 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       childAspectRatio: 1.25,
       children: [
         _buildStatCard(
-          'Total Pengajuan',
+          'Total Konsultasi',
           '$total',
           Icons.today_rounded,
           AppTheme.primaryRed,
         ),
         _buildStatCard(
-          'Menunggu Validasi',
+          'Menunggu Pembayaran',
           '$waiting',
           Icons.pending_actions_rounded,
           AppTheme.statusYellow,
         ),
         _buildStatCard(
-          'Resep Disetujui',
+          'Pembayaran Lunas',
           '$approved',
           Icons.check_circle_rounded,
           AppTheme.statusGreen,
         ),
         _buildStatCard(
           'Antrian Farmasi',
-          '${_pharmacyService.queueItems.length}',
+          '$queueCount',
           Icons.local_pharmacy_rounded,
           Colors.indigo,
         ),

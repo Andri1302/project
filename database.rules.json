@@ -91,6 +91,21 @@
     "payment_config": {
       ".read": "auth != null",
       ".write": "auth != null && auth.token.email === 'wteam9277@gmail.com'"
+    },
+    "pharmacy_queue": {
+      ".read": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || (query.orderByChild === 'userId' && query.equalTo === auth.uid))",
+      ".write": "auth != null && auth.token.email === 'wteam9277@gmail.com'",
+      "$id": {
+        ".read": "auth != null && (auth.token.email === 'wteam9277@gmail.com' || data.child('userId').val() === auth.uid)"
+      },
+      ".indexOn": ["createdAt", "status", "userId"]
+    },
+    "admin_notifications": {
+      ".read": "auth != null && auth.token.email === 'wteam9277@gmail.com'",
+      "$uid": {
+        ".read": "auth != null && auth.token.email === 'wteam9277@gmail.com'",
+        ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'wteam9277@gmail.com')"
+      }
     }
   }
 }

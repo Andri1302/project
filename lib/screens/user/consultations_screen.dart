@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/firebase_service.dart';
 import '../../services/healthcare_repository.dart';
+import '../../services/database_notifications.dart';
 
 class ConsultationsScreen extends StatefulWidget {
   const ConsultationsScreen({super.key});
@@ -113,6 +114,25 @@ class _ConsultationsScreenState extends State<ConsultationsScreen> {
       }
       return;
     }
+    final uid = FirebaseService.auth.currentUser!.uid;
+    try {
+      await Future.wait([
+        DatabaseNotifications.forUser(
+          uid,
+          title: 'Pembayaran dikirim',
+          message: 'Konfirmasi pembayaran konsultasi menunggu pemeriksaan admin.',
+          type: 'consultation',
+          recordId: ref.key,
+        ),
+        DatabaseNotifications.forAdmin(
+          senderUid: uid,
+          title: 'Pembayaran konsultasi menunggu verifikasi',
+          message: 'Ada pembayaran konsultasi yang perlu diperiksa.',
+          type: 'consultation',
+          recordId: ref.key,
+        ),
+      ]);
+    } catch (_) {}
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Konfirmasi terkirim ke admin.')),
@@ -272,6 +292,8 @@ class _ConsultationsScreenState extends State<ConsultationsScreen> {
                       Text(
                         'Antrian ${data['nomorAntrian']} • ${data['statusAntrian']}',
                       ),
+                      if (data['nomorAntrianFarmasi'] != null)
+                        Text('Antrean obat: ${data['nomorAntrianFarmasi']}'),
                       Text('Pembayaran: ${data['statusPembayaran']}'),
                       if (data['catatanDokter']?.toString().isNotEmpty == true)
                         Text('Catatan dokter: ${data['catatanDokter']}'),

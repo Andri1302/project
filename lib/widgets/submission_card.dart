@@ -135,6 +135,17 @@ class SubmissionCard extends StatelessWidget {
                           color: _greySub,
                         ),
                       ),
+                      if (submission.queueId != null) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          'Nomor antrean obat: ${submission.queueId}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF16A34A),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 3),
                       Row(
                         children: [

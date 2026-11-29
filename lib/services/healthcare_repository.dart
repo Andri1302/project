@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:firebase_database/firebase_database.dart';
 
 import 'firebase_service.dart';
+import 'database_notifications.dart';
 
 class HealthcareRepository {
   final DatabaseReference db = FirebaseService.database.ref();
@@ -34,7 +35,33 @@ class HealthcareRepository {
     if (updates.isNotEmpty) await ref.update(updates);
   }
 
-  Future<int> _nextDailyQueue() async {
+  Future<void> deliverPrescriptionMedicines({
+    required String userId,
+    required String prescriptionId,
+    required List<Map<String, dynamic>> medicines,
+  }) async {
+    final ref = db.child('users/$userId/medicines');
+    final now = DateTime.now();
+    final start = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final updates = <String, Object?>{};
+    for (var i = 0; i < medicines.length; i++) {
+      final medicine = medicines[i];
+      final id = '${prescriptionId}_$i';
+      updates[id] = {
+        ...medicine,
+        'medicineId': id,
+        'resepId': prescriptionId,
+        'userId': userId,
+        'tanggalMulai': medicine['tanggalMulai'] ?? start,
+        'tanggalSelesai': medicine['tanggalSelesai'] ?? '',
+        'isActive': true,
+        'createdAt': ServerValue.timestamp,
+      };
+    }
+    if (updates.isNotEmpty) await ref.update(updates);
+  }
+
+  Future<int> nextDailyQueueNumber() async {
     final now = DateTime.now();
     final key =
         '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
@@ -51,9 +78,28 @@ class HealthcareRepository {
     await ref.set({
       ...consultation,
       'consultationId': ref.key,
-      'nomorAntrian': await _nextDailyQueue(),
+      'nomorAntrian': await nextDailyQueueNumber(),
       'createdAt': ServerValue.timestamp,
     });
+    final uid = '${consultation['userId']}';
+    try {
+      await Future.wait([
+        DatabaseNotifications.forUser(
+          uid,
+          title: 'Konsultasi berhasil dibuat',
+          message: 'Pengajuan konsultasi masuk dan menunggu pembayaran.',
+          type: 'consultation',
+          recordId: ref.key,
+        ),
+        DatabaseNotifications.forAdmin(
+          senderUid: uid,
+          title: 'Konsultasi baru',
+          message: '${consultation['userName'] ?? 'User'} mengajukan konsultasi.',
+          type: 'consultation',
+          recordId: ref.key,
+        ),
+      ]);
+    } catch (_) {}
     return ref.key!;
   }
 
@@ -73,6 +119,24 @@ class HealthcareRepository {
       'statusResep': 'menunggu_tinjauan',
       'createdAt': ServerValue.timestamp,
     });
+    try {
+      await Future.wait([
+        DatabaseNotifications.forUser(
+          userId,
+          title: 'Resep berhasil dikirim',
+          message: 'Resep Anda menunggu tinjauan admin.',
+          type: 'prescription',
+          recordId: ref.key,
+        ),
+        DatabaseNotifications.forAdmin(
+          senderUid: userId,
+          title: 'Resep baru masuk',
+          message: '${fields['userName'] ?? 'User'} mengunggah resep.',
+          type: 'prescription',
+          recordId: ref.key,
+        ),
+      ]);
+    } catch (_) {}
     return ref.key!;
   }
 

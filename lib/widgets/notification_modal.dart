@@ -1,256 +1,120 @@
+import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 
-import '../core/theme/app_theme.dart';
 import '../core/routes/app_routes.dart';
-import '../services/pharmacy_queue_service.dart';
+import '../services/firebase_service.dart';
 
 void showNotificationModal(BuildContext context, {required String role}) {
-  final service = PharmacyQueueService();
+  final user = FirebaseService.auth.currentUser!;
+  final admin = role == 'admin';
+  final path = admin
+      ? 'admin_notifications'
+      : 'users/${user.uid}/notifications';
   final navigator = Navigator.of(context);
-
-  showModalBottomSheet(
+  showModalBottomSheet<void>(
     context: context,
-    backgroundColor: Colors.white,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (context) {
-      return StatefulBuilder(
-        builder: (context, setModalState) {
-          final liveList = role == 'admin'
-              ? service.getAdminNotifications()
-              : service.getUserNotifications();
-
-          return Container(
-            height: MediaQuery.of(context).size.height * 0.75,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.notifications_active_rounded,
-                          color: AppTheme.primaryRed,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          role == 'admin'
-                              ? 'Notifikasi Admin'
-                              : 'Notifikasi Pasien',
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                      ],
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        service.markAllAsRead(role);
-                        setModalState(() {});
-                      },
-                      child: const Text('Tandai Dibaca'),
-                    ),
-                  ],
-                ),
-                const Divider(),
-                Expanded(
-                  child: liveList.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Icon(
-                                Icons.notifications_none_rounded,
-                                size: 48,
-                                color: Colors.grey,
-                              ),
-                              SizedBox(height: 12),
-                              Text(
-                                'Belum ada notifikasi.',
-                                style: TextStyle(color: Colors.grey),
-                              ),
-                            ],
-                          ),
-                        )
-                      : ListView.builder(
-                          itemCount: liveList.length,
-                          itemBuilder: (context, index) {
-                            final item = liveList[index];
-                            final timeStr =
-                                '${item.timestamp.hour.toString().padLeft(2, '0')}:${item.timestamp.minute.toString().padLeft(2, '0')}';
-
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: item.isRead
-                                    ? Colors.white
-                                    : const Color(0xFFFFEDF2).withOpacity(0.4),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: item.isRead
-                                      ? Colors.grey.shade200
-                                      : const Color(0xFFFFC0D0),
-                                ),
-                              ),
-                              child: InkWell(
-                                onTap: () {
-                                  service.markNotificationRead(item.id);
-                                  setModalState(() {});
-                                  navigator.pop();
-
-                                  // Route navigation based on notification type
-                                  if (role == 'admin') {
-                                    if (item.type == 'queue') {
-                                      navigator.pushNamed(
-                                        AppRoutes.adminPharmacyQueue,
-                                      );
-                                    } else {
-                                      navigator.pushNamed(
-                                        AppRoutes.adminSubmissionList,
-                                      );
-                                    }
-                                  } else {
-                                    if (item.type == 'queue') {
-                                      navigator.pushNamed(
-                                        AppRoutes.pharmacyQueueStatus,
-                                      );
-                                    } else if (item.type == 'medicine') {
-                                      navigator.pushNamed(
-                                        AppRoutes.medicineCalendar,
-                                      );
-                                    } else if (item.submissionId != null) {
-                                      final submission = service
-                                          .getSubmissionById(
-                                            item.submissionId!,
-                                          );
-                                      if (submission != null) {
-                                        navigator.pushNamed(
-                                          AppRoutes.submissionDetail,
-                                          arguments: submission,
-                                        );
-                                      } else {
-                                        navigator.pushNamed(
-                                          AppRoutes.submissionHistory,
-                                        );
-                                      }
-                                    } else {
-                                      navigator.pushNamed(
-                                        AppRoutes.submissionHistory,
-                                      );
-                                    }
-                                  }
-                                },
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        color: item.type == 'medicine'
-                                            ? Colors.green.shade50
-                                            : const Color(0xFFFFEDF2),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Icon(
-                                        item.type == 'medicine'
-                                            ? Icons.medication_rounded
-                                            : (item.type == 'queue'
-                                                  ? Icons.qr_code_2_rounded
-                                                  : Icons.receipt_long_rounded),
-                                        size: 18,
-                                        color: item.type == 'medicine'
-                                            ? Colors.green.shade700
-                                            : AppTheme.primaryRed,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  item.title,
-                                                  style: TextStyle(
-                                                    fontSize: 13,
-                                                    fontWeight: item.isRead
-                                                        ? FontWeight.w600
-                                                        : FontWeight.bold,
-                                                    color: const Color(
-                                                      0xFF1E293B,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                              Text(
-                                                timeStr,
-                                                style: const TextStyle(
-                                                  fontSize: 11,
-                                                  color: Colors.grey,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            item.message,
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              color: Colors.grey.shade700,
-                                              height: 1.3,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    if (!item.isRead) ...[
-                                      const SizedBox(width: 6),
-                                      Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: const BoxDecoration(
-                                          color: AppTheme.primaryRed,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
+    builder: (sheetContext) => SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(sheetContext).size.height * .72,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                admin ? 'Notifikasi Admin' : 'Notifikasi Saya',
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
             ),
-          );
-        },
-      );
-    },
+            const Divider(height: 1),
+            Expanded(
+              child: StreamBuilder<DatabaseEvent>(
+                stream: FirebaseService.database.ref(path).onValue,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Center(child: Text('Gagal memuat notifikasi: ${snapshot.error}'));
+                  }
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final raw = snapshot.data!.snapshot.value;
+                  final items = <({String owner, String id, Map<dynamic, dynamic> data})>[];
+                  if (raw is Map) {
+                    if (admin) {
+                      for (final owner in raw.entries) {
+                        if (owner.value is! Map) continue;
+                        for (final notice in (owner.value as Map).entries) {
+                          if (notice.value is Map) {
+                            items.add((owner: '${owner.key}', id: '${notice.key}', data: Map<dynamic, dynamic>.from(notice.value as Map)));
+                          }
+                        }
+                      }
+                    } else {
+                      for (final notice in raw.entries) {
+                        if (notice.value is Map) {
+                          items.add((owner: user.uid, id: '${notice.key}', data: Map<dynamic, dynamic>.from(notice.value as Map)));
+                        }
+                      }
+                    }
+                  }
+                  items.sort((a, b) =>
+                      ((b.data['createdAt'] as num?)?.toInt() ?? 0)
+                          .compareTo((a.data['createdAt'] as num?)?.toInt() ?? 0));
+                  if (items.isEmpty) {
+                    return const Center(child: Text('Belum ada notifikasi.'));
+                  }
+                  return ListView.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final item = items[index];
+                      final read = item.data['isRead'] == true;
+                      return ListTile(
+                        leading: Icon(
+                          item.data['type'] == 'queue'
+                              ? Icons.local_pharmacy_outlined
+                              : Icons.notifications_outlined,
+                        ),
+                        title: Text('${item.data['title'] ?? 'Notifikasi'}'),
+                        subtitle: Text('${item.data['message'] ?? ''}'),
+                        tileColor: read ? null : Colors.red.withOpacity(.04),
+                        onTap: () async {
+                          final notificationPath = admin
+                              ? '$path/${item.owner}/${item.id}'
+                              : '$path/${item.id}';
+                          await FirebaseService.database
+                              .ref(notificationPath)
+                              .update({'isRead': true});
+                          if (!sheetContext.mounted) return;
+                          navigator.pop();
+                          final type = '${item.data['type'] ?? ''}';
+                          if (admin) {
+                            navigator.pushNamed(
+                              type == 'consultation'
+                                  ? AppRoutes.adminConsultations
+                                  : (type == 'queue'
+                                        ? AppRoutes.adminPharmacyQueue
+                                        : AppRoutes.adminPrescriptions),
+                            );
+                          } else if (type == 'queue') {
+                            navigator.pushNamed(AppRoutes.pharmacyQueueStatus);
+                          } else if (type == 'consultation') {
+                            navigator.pushNamed(AppRoutes.consultations);
+                          } else {
+                            navigator.pushNamed(AppRoutes.submissionHistory);
+                          }
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }

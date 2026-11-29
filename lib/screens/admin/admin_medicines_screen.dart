@@ -1,4 +1,4 @@
-import 'package:firebase_database/firebase_database.dart';
+﻿import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/healthcare_repository.dart';
@@ -29,6 +29,7 @@ class _AdminMedicinesScreenState extends State<AdminMedicinesScreen> {
       'harga',
       'satuan',
       'stok',
+      'tanggalKadaluwarsa',
     ];
     final controllers = {
       for (final key in fields)
@@ -152,7 +153,7 @@ class _AdminMedicinesScreenState extends State<AdminMedicinesScreen> {
                   return ListTile(
                     title: Text('${data['namaObat']}'),
                     subtitle: Text(
-                      '${data['kategori']} • ${formatRupiah(data['harga'] as num)} • Stok ${data['stok']}',
+                      'Kategori: ${data['kategori']} â€¢ Harga: ${formatRupiah(data['harga'] as num)} â€¢ Stok: ${data['stok']} â€¢ Kedaluwarsa: ${data['tanggalKadaluwarsa'] ?? '-'}',
                     ),
                     trailing: FirebaseService.isAdmin
                         ? Wrap(
