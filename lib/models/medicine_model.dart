@@ -11,6 +11,9 @@ class MedicineModel {
   final String tanggalMulai;
   final String tanggalSelesai;
   final String tanggalKadaluwarsa;
+  final String kegunaan;
+  final String aturanMinum;
+  // Legacy combined field retained for older callers/data.
   final String detail;
   final double harga;
   final bool isActive;
@@ -20,8 +23,8 @@ class MedicineModel {
   // Backwards compatibility getters
   String get name => namaObat;
   String get dosage => dosis;
-  String get consumptionRule => detail;
-  String get usage => detail;
+  String get consumptionRule => aturanMinum;
+  String get usage => kegunaan;
   int get frequency => frekuensiPerHari;
   List<String> get times => jamMinum;
   String get startDate => tanggalMulai;
@@ -33,10 +36,10 @@ class MedicineModel {
     try {
       final start = DateTime.parse(tanggalMulai);
       final end = DateTime.parse(tanggalSelesai);
-      final diff = end.difference(start).inDays;
-      return diff > 0 ? diff : 1;
+      final days = end.difference(start).inDays;
+      return days < 0 ? 0 : days + 1;
     } catch (_) {
-      return 5;
+      return 0;
     }
   }
 
@@ -54,6 +57,8 @@ class MedicineModel {
     String? tanggalSelesai,
     String? tanggalKadaluwarsa,
     String? detail,
+    String? kegunaan,
+    String? aturanMinum,
     this.harga = 0.0,
     this.isActive = true,
     this.sideEffects,
@@ -75,6 +80,8 @@ class MedicineModel {
         namaObat = namaObat ?? name ?? '',
         isRacikan = isRacikan ?? isCompound ?? (type == 'Racikan'),
         dosis = dosis ?? dosage ?? '',
+        kegunaan = kegunaan ?? usage ?? detail ?? '',
+        aturanMinum = aturanMinum ?? consumptionRule ?? detail ?? '',
         detail = detail ?? consumptionRule ?? usage ?? '',
         frekuensiPerHari = frekuensiPerHari ?? frequency ?? (times?.length ?? 3),
         jamMinum = jamMinum ?? times ?? const ['07:00', '13:00', '19:00'],
@@ -96,6 +103,8 @@ class MedicineModel {
     String? tanggalSelesai,
     String? tanggalKadaluwarsa,
     String? detail,
+    String? kegunaan,
+    String? aturanMinum,
     double? harga,
     bool? isActive,
     String? sideEffects,
@@ -115,6 +124,8 @@ class MedicineModel {
       tanggalSelesai: tanggalSelesai ?? this.tanggalSelesai,
       tanggalKadaluwarsa: tanggalKadaluwarsa ?? this.tanggalKadaluwarsa,
       detail: detail ?? this.detail,
+      kegunaan: kegunaan ?? this.kegunaan,
+      aturanMinum: aturanMinum ?? this.aturanMinum,
       harga: harga ?? this.harga,
       isActive: isActive ?? this.isActive,
       sideEffects: sideEffects ?? this.sideEffects,

@@ -223,6 +223,9 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                 tanggalSelesai: '${data['tanggalSelesai'] ?? ''}',
                 tanggalKadaluwarsa: '${data['tanggalKadaluwarsa'] ?? ''}',
                 detail: '${data['detail'] ?? ''}',
+                kegunaan: '${data['kegunaan'] ?? data['detail'] ?? ''}',
+                aturanMinum:
+                    '${data['aturanMinum'] ?? data['detail'] ?? data['catatan'] ?? ''}',
                 harga: (data['harga'] as num?)?.toDouble() ?? 0,
                 isActive: data['isActive'] != false,
               );

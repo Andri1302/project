@@ -127,11 +127,26 @@ class MedicineDetailScreen extends StatelessWidget {
             const SizedBox(height: 8),
             _buildInfoRow('Aturan Minum', medicine.consumptionRule),
             const SizedBox(height: 8),
-            _buildInfoRow('Frekuensi', '${medicine.frequency}x sehari'),
+            _buildInfoRow(
+              'Frekuensi',
+              medicine.frequency > 0
+                  ? '${medicine.frequency}x sehari'
+                  : 'Belum diatur',
+            ),
             const SizedBox(height: 8),
-            _buildInfoRow('Jam Minum', medicine.times.join(', ')),
+            _buildInfoRow(
+              'Jam Minum',
+              medicine.times.isEmpty
+                  ? 'Belum diatur'
+                  : medicine.times.join(', '),
+            ),
             const SizedBox(height: 8),
-            _buildInfoRow('Durasi', '${medicine.duration} hari'),
+            _buildInfoRow(
+              'Durasi',
+              medicine.duration > 0
+                  ? '${medicine.duration} hari'
+                  : 'Belum diatur',
+            ),
             const SizedBox(height: 8),
             _buildInfoRow('Tanggal Mulai', medicine.startDate),
             const SizedBox(height: 8),
@@ -145,6 +160,7 @@ class MedicineDetailScreen extends StatelessWidget {
   }
 
   Widget _buildInfoRow(String label, String value) {
+    final displayValue = value.trim().isEmpty ? 'Belum diatur' : value;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -157,7 +173,7 @@ class MedicineDetailScreen extends StatelessWidget {
         ),
         Expanded(
           child: Text(
-            value,
+            displayValue,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
           ),
         ),
@@ -219,6 +235,9 @@ class MedicineDetailScreen extends StatelessWidget {
   }
 
   Widget _buildExpiryWarning(dynamic medicine) {
+    if (medicine.expiryDate.toString().trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(

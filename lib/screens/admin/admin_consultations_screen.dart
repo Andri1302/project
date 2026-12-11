@@ -294,14 +294,21 @@ class AdminConsultationsScreen extends StatelessWidget {
     final quantity = TextEditingController(text: '1');
     String? selectedId;
     final expiry = TextEditingController();
+    final medicineDetail = TextEditingController();
+    final medicineUsage = TextEditingController();
+    final times = TextEditingController();
+    final startDate = TextEditingController();
+    final endDate = TextEditingController();
+    var frequency = 0;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, refresh) => AlertDialog(
           title: const Text('Catatan dokter dan resep'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
               TextField(
                 controller: controller,
                 maxLines: 3,
@@ -336,6 +343,62 @@ class AdminConsultationsScreen extends StatelessWidget {
                     decoration: const InputDecoration(labelText: 'Jumlah'),
                   ),
                   TextField(
+                    controller: medicineUsage,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'Kegunaan obat',
+                    ),
+                  ),
+                  TextField(
+                    controller: medicineDetail,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'Aturan minum sesuai resep',
+                    ),
+                  ),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Jam contoh akan terisi otomatis; sesuaikan dengan instruksi dokter.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  DropdownButtonFormField<int>(
+                    value: frequency,
+                    decoration: const InputDecoration(labelText: 'Frekuensi per hari'),
+                    items: [0, 1, 2, 3, 4]
+                        .map((count) => DropdownMenuItem(
+                              value: count,
+                              child: Text(count == 0 ? 'Pilih frekuensi' : '$count kali sehari'),
+                            ))
+                        .toList(),
+                    onChanged: (value) => refresh(() {
+                      frequency = value ?? 0;
+                      times.text = switch (frequency) {
+                        1 => '08:00',
+                        2 => '08:00, 20:00',
+                        3 => '07:00, 13:00, 19:00',
+                        4 => '06:00, 12:00, 18:00, 22:00',
+                        _ => '',
+                      };
+                    }),
+                  ),
+                  TextField(
+                    controller: times,
+                    decoration: const InputDecoration(
+                      labelText: 'Jam minum (pisahkan koma)',
+                      hintText: 'Contoh: 08:00, 20:00',
+                    ),
+                  ),
+                  TextField(
+                    controller: startDate,
+                    decoration: const InputDecoration(labelText: 'Tanggal mulai (YYYY-MM-DD)'),
+                  ),
+                  TextField(
+                    controller: endDate,
+                    decoration: const InputDecoration(labelText: 'Tanggal selesai (YYYY-MM-DD)'),
+                  ),
+                  TextField(
                     controller: expiry,
                     decoration: const InputDecoration(
                       labelText: 'Kedaluwarsa obat (YYYY-MM-DD)',
@@ -343,7 +406,8 @@ class AdminConsultationsScreen extends StatelessWidget {
                   ),
                 ],
               ],
-            ],
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -358,6 +422,29 @@ class AdminConsultationsScreen extends StatelessWidget {
                 if (selectedId != null) {
                   final count = int.tryParse(quantity.text);
                   if (count == null || count <= 0) return;
+                  final schedule = times.text
+                      .split(',')
+                      .map((time) => time.trim())
+                      .where((time) => time.isNotEmpty)
+                      .toList();
+                  final start = DateTime.tryParse(startDate.text.trim());
+                  final end = DateTime.tryParse(endDate.text.trim());
+                  if (medicineUsage.text.trim().isEmpty ||
+                      medicineDetail.text.trim().isEmpty ||
+                      frequency == 0 ||
+                      schedule.length != frequency ||
+                      schedule.any((time) =>
+                          !RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d$').hasMatch(time)) ||
+                      start == null ||
+                      end == null ||
+                      end.isBefore(start)) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Lengkapi aturan minum, frekuensi dan jam yang sesuai, serta tanggal mulai dan selesai.'),
+                      ),
+                    );
+                    return;
+                  }
                   if (DateTime.tryParse(expiry.text.trim()) == null) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Isi tanggal kedaluwarsa obat dengan format YYYY-MM-DD.')),
@@ -374,7 +461,14 @@ class AdminConsultationsScreen extends StatelessWidget {
                       'dosis': medicine['dosis'],
                       'jumlah': count,
                       'hargaSatuan': medicine['harga'],
-                      'catatan': '',
+                      'kegunaan': medicineUsage.text.trim(),
+                      'aturanMinum': medicineDetail.text.trim(),
+                      'catatan': medicineDetail.text.trim(),
+                      'detail': medicineDetail.text.trim(),
+                      'frekuensiPerHari': frequency,
+                      'jamMinum': schedule,
+                      'tanggalMulai': startDate.text.trim(),
+                      'tanggalSelesai': endDate.text.trim(),
                       'tanggalKadaluwarsa': expiry.text.trim(),
                     },
                   ];
@@ -424,5 +518,10 @@ class AdminConsultationsScreen extends StatelessWidget {
     controller.dispose();
     quantity.dispose();
     expiry.dispose();
+    medicineUsage.dispose();
+    medicineDetail.dispose();
+    times.dispose();
+    startDate.dispose();
+    endDate.dispose();
   }
 }

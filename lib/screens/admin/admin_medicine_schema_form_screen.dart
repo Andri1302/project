@@ -68,10 +68,26 @@ class _AdminMedicineSchemaFormScreenState
   Future<void> _saveAll() async {
     // Validate
     for (int i = 0; i < _entries.length; i++) {
-      if (_entries[i].namaObatController.text.trim().isEmpty) {
+      final entry = _entries[i];
+      final start = DateTime.tryParse(entry.tanggalMulai);
+      final end = DateTime.tryParse(entry.tanggalSelesai);
+      final expiry = DateTime.tryParse(entry.tanggalKadaluwarsa);
+      final missingDetails = entry.namaObatController.text.trim().isEmpty ||
+          entry.dosisController.text.trim().isEmpty ||
+          entry.kegunaanController.text.trim().isEmpty ||
+          entry.detailController.text.trim().isEmpty ||
+          entry.frekuensiPerHari < 1 ||
+          entry.jamMinum.length != entry.frekuensiPerHari ||
+          start == null ||
+          end == null ||
+          expiry == null ||
+          end.isBefore(start);
+      if (missingDetails) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Nama obat pada item #${i + 1} tidak boleh kosong.'),
+            content: Text(
+              'Lengkapi nama, dosis, kegunaan, aturan minum, frekuensi dan jam minum, serta tanggal mulai, selesai, dan kedaluwarsa pada obat #${i + 1}.',
+            ),
             backgroundColor: AppTheme.statusRed,
             behavior: SnackBarBehavior.floating,
           ),
@@ -95,6 +111,7 @@ class _AdminMedicineSchemaFormScreenState
         tanggalMulai: e.tanggalMulai,
         tanggalSelesai: e.tanggalSelesai,
         tanggalKadaluwarsa: e.tanggalKadaluwarsa,
+        kegunaan: e.kegunaanController.text.trim(),
         detail: e.detailController.text.trim(),
         harga: double.tryParse(e.hargaController.text.trim()) ?? 0.0,
       );
@@ -116,6 +133,8 @@ class _AdminMedicineSchemaFormScreenState
                 'tanggalMulai': medicine.tanggalMulai,
                 'tanggalSelesai': medicine.tanggalSelesai,
                 'tanggalKadaluwarsa': medicine.tanggalKadaluwarsa,
+                'kegunaan': medicine.kegunaan,
+                'aturanMinum': medicine.detail,
                 'detail': medicine.detail,
                 'harga': medicine.harga,
               },
@@ -821,9 +840,30 @@ class _AdminMedicineSchemaFormScreenState
           ),
           const SizedBox(height: 14),
 
-          // 6. detail (Aturan pakai)
+          // 6. Kegunaan and aturan pakai
           const Text(
-            'detail (Aturan Pakai / Instruksi Konsumsi)',
+            'Kegunaan obat',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF475569),
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: entry.kegunaanController,
+            maxLines: 2,
+            decoration: InputDecoration(
+              hintText: 'Contoh: Membantu meredakan nyeri atau demam',
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Aturan minum',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -835,7 +875,7 @@ class _AdminMedicineSchemaFormScreenState
             controller: entry.detailController,
             maxLines: 2,
             decoration: InputDecoration(
-              hintText: 'Contoh: Sesudah makan atau sebelum tidur malam',
+              hintText: 'Masukkan aturan sesuai resep dokter',
               isDense: true,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -903,6 +943,7 @@ class _MedicineEntryData {
   late TextEditingController dosisController;
   late TextEditingController jumlahController;
   late TextEditingController detailController;
+  late TextEditingController kegunaanController;
   late TextEditingController hargaController;
   bool isRacikan;
   int frekuensiPerHari;
@@ -916,6 +957,7 @@ class _MedicineEntryData {
     required this.dosisController,
     required this.jumlahController,
     required this.detailController,
+    required this.kegunaanController,
     required this.hargaController,
     required this.isRacikan,
     required this.frekuensiPerHari,
@@ -931,6 +973,7 @@ class _MedicineEntryData {
       dosisController: TextEditingController(),
       jumlahController: TextEditingController(),
       detailController: TextEditingController(),
+      kegunaanController: TextEditingController(),
       hargaController: TextEditingController(),
       isRacikan: false,
       frekuensiPerHari: 0,
@@ -947,6 +990,7 @@ class _MedicineEntryData {
       dosisController: TextEditingController(text: item.dosis),
       jumlahController: TextEditingController(text: item.jumlah),
       detailController: TextEditingController(text: item.detail),
+      kegunaanController: TextEditingController(text: item.kegunaan),
       hargaController: TextEditingController(
         text: item.harga.toStringAsFixed(0),
       ),

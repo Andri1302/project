@@ -17,6 +17,7 @@ class PharmacyMedicineItem {
   final String tanggalMulai;
   final String tanggalSelesai;
   final String tanggalKadaluwarsa;
+  final String kegunaan;
   final String detail;
   final double harga;
 
@@ -40,6 +41,7 @@ class PharmacyMedicineItem {
     String? tanggalMulai,
     String? tanggalSelesai,
     String? tanggalKadaluwarsa,
+    String? kegunaan,
     String? detail,
     double? harga,
     // Legacy aliases
@@ -58,6 +60,7 @@ class PharmacyMedicineItem {
        tanggalMulai = tanggalMulai ?? '',
        tanggalSelesai = tanggalSelesai ?? '',
        tanggalKadaluwarsa = tanggalKadaluwarsa ?? '',
+       kegunaan = kegunaan ?? '',
        detail = detail ?? rule ?? '',
        harga = harga ?? price ?? 0.0;
 }

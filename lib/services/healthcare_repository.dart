@@ -21,8 +21,9 @@ class HealthcareRepository {
   }) async {
     final ref = db.child('users/$userId/medicines');
     final updates = <String, Object?>{};
-    for (final medicine in medicines) {
-      final id = ref.push().key!;
+    for (var index = 0; index < medicines.length; index++) {
+      final medicine = medicines[index];
+      final id = '${prescriptionId}_$index';
       updates[id] = {
         ...medicine,
         'medicineId': id,
